@@ -29,12 +29,15 @@ anything private (keys, accounts, personal plans, correspondence) out of this fi
   Pictures for sold works follow the Images rule above.
 - "The artwall" means the curated first page of the landing wall, `data/masterpieces.json`. Removing
   a work from it never removes it from the catalogue.
+- Scripts read a picture only through `data/picture_guard.py` (`readable()`): MuIS, EKM `/static`, `cms.tutar.ee`
+  and Allee refuse scripts in robots.txt, so new pictures there get no vectors, shapes or colours. Any new picture
+  reader goes through it. Visitors' browsers embedding pictures are a separate matter and unchanged.
 - Never print or echo an API key in tool output.
 - Never sign in to an account (Cloudflare, Google, GitHub) for the user.
 
 ## Pipelines
 
-- Art by mood: CLIP runs locally only, in `data/.venv-clip`. After new museum pictures, run
+- Art by mood: CLIP runs locally only, in `data/.venv-clip`. After new pictures (those `data/picture_guard.py` allows), run
   `lookalikes.py`, `same_pictures.py`, `moods.py`, then `taste.py`, and commit `lookalikes.json` +
   `same_pictures.json` + `moods.json` + `taste_vecs.json`;
   CI cannot run CLIP on museum pictures. Never refit `taste_proj.npz` without redoing `stock_taste.json` too.

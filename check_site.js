@@ -10,10 +10,14 @@ const { spawn } = require("child_process"); const fs = require("fs"); const path
 const DIR = process.argv[2] || "site";
 const CHROME = process.env.CHROME || ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium-browser", "/usr/bin/chromium"].find(p => fs.existsSync(p));
 if (!CHROME){ console.error("no Chrome found; set CHROME=/path"); process.exit(1); }
+// A script reads no picture that robots.txt refuses (data/picture_guard.py, PINNED), and this is a
+// script: its Chrome does not reach those hosts, so their tiles stay empty here. Visitors' browsers
+// are not touched by any of this.
+const REFUSED = ["www.muis.ee", "opendata.muis.ee", "digikogu.ekm.ee", "cms.tutar.ee", "alleegalerii.ee", "www.alleegalerii.ee"];
 const port = 8790 + Math.floor(Math.random() * 100), dport = 9400 + Math.floor(Math.random() * 400);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const server = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1"], {cwd: DIR, stdio: "ignore"});
-const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars", `--remote-debugging-port=${dport}`, "--window-size=1400,1000", "--user-data-dir=/tmp/check-site-" + dport, "about:blank"], {stdio: "ignore"});
+const chrome = spawn(CHROME, ["--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars", `--host-resolver-rules=${REFUSED.map(h => `MAP ${h} ~NOTFOUND`).join(", ")}`, `--remote-debugging-port=${dport}`, "--window-size=1400,1000", "--user-data-dir=/tmp/check-site-" + dport, "about:blank"], {stdio: "ignore"});
 const failures = [];
 const check = (name, ok, detail) => { console.log(`${ok ? "ok  " : "FAIL"} ${name}${detail ? " — " + detail : ""}`); if (!ok) failures.push(name); };
 (async () => {
@@ -21,9 +25,11 @@ const check = (name, ok, detail) => { console.log(`${ok ? "ok  " : "FAIL"} ${nam
   for (let i = 0; i < 60; i++){ try { targets = await (await fetch(`http://127.0.0.1:${dport}/json`)).json(); if (targets.length) break; } catch(e){} await sleep(250); }
   const ws = new WebSocket(targets.find(t => t.type === "page").webSocketDebuggerUrl);
   await new Promise(r => ws.onopen = r);
-  let id = 0; const pending = new Map(); const errors = [];
+  let id = 0; const pending = new Map(); const errors = []; const reached = []; let asked = 0;
   ws.onmessage = m => { const d = JSON.parse(m.data);
     if (d.id && pending.has(d.id)){ pending.get(d.id)(d); pending.delete(d.id); }
+    if (d.method === "Network.requestWillBeSent" && REFUSED.includes(new URL(d.params.request.url).hostname)) asked++;
+    if (d.method === "Network.responseReceived" && REFUSED.includes(new URL(d.params.response.url).hostname)) reached.push(d.params.response.url);
     if (d.method === "Runtime.exceptionThrown") errors.push(d.params.exceptionDetails.text + " " + (d.params.exceptionDetails.exception || {}).description);
     if (d.method === "Log.entryAdded" && d.params.entry.level === "error" && !/favicon|net::ERR_|Failed to load resource/.test(d.params.entry.text)) errors.push(d.params.entry.text); };
   const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({id: i, method, params})); });
@@ -94,6 +100,7 @@ const check = (name, ok, detail) => { console.log(`${ok ? "ok  " : "FAIL"} ${nam
   check("estonian: the page speaks Estonian", /Sarnased kunstnikud|Kõik \d[\d ]* kunstnikku/.test(await ev(`document.body.textContent`)));
   await open("#decade=1920", 5000);
   check("decade: wall", (await ev(`document.querySelectorAll(".wt").length`)) >= 12);
+  check("no host that refuses scripts answered this Chrome", !reached.length, reached[0] || `${asked} pictures asked for, none reached`);
   check("no JavaScript errors", errors.length === 0, errors.slice(0, 3).join(" | "));
   for (const [f, needle] of [["stats.html", "The auction record"], ["stats-et.html", "Kataloog arvudes"], ["a/konrad-magi.html", 'class="wt"'], ["a/index.html", "Artists A"],
                              ["k/konrad-magi.html", 'hreflang="en" href="https://museaal.ee/a/konrad-magi"'], ["k/index.html", "Kunstnikud A"], ["sitemap.xml", "k/konrad-magi<"],

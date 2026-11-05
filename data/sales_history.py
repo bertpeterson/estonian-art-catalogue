@@ -28,6 +28,7 @@ Run with the venv after new auction or gallery records:  .venv-clip/bin/python s
 import json, os, re, sys, io, time, collections, datetime, unicodedata, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
+from picture_guard import readable
 
 # Checked by eye on 2026-11-03, 20 pairs a band: from 0.94 to 0.96 nearly all one work, the misses
 # sheets of a series ("92" and "93"); from 0.92 to 0.94 prints are nearly all one print, other
@@ -149,7 +150,7 @@ print(f"items: {collections.Counter(i['src'] for i in items)}", flush=True)
 E0 = np.load(VEC) if os.path.exists(VEC) else np.zeros((0, 512), np.float16)
 ids0 = json.load(open(VEC_IDS)) if os.path.exists(VEC_IDS) else []
 have = {u: n for n, u in enumerate(ids0)}
-todo = sorted({i["u"] for i in items if i["src"] != "mu" and i["u"] not in have})
+todo = readable(sorted({i["u"] for i in items if i["src"] != "mu" and i["u"] not in have}), label="sales history")
 print(f"pictures: {len(have):,} embedded before, {len(todo):,} to read", flush=True)
 if todo:
     import torch, open_clip

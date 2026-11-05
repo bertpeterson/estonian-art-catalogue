@@ -27,6 +27,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
 from shape_of import shape_of
+from picture_guard import readable
 
 UA = "EstonianArtCatalogue/1.0 (museaal.ee; contact info@museaal.ee)"
 OUT = "chart_sides.json"
@@ -315,6 +316,6 @@ def run(items):
     json.dump(sides, open(OUT + ".tmp", "w", encoding="utf-8")); os.replace(OUT + ".tmp", OUT)
 
 if __name__ == "__main__":
-    run([i for i in todo if i.startswith("e:")] + [i for i in todo if i.startswith("m:")])
+    run(readable([i for i in todo if i.startswith("e:")] + [i for i in todo if i.startswith("m:")], url_of, "chart sides"))
     import collections
     print("CHART SIDES:", dict(collections.Counter(v[0] if v else "none" for v in sides.values())), f"of {len(sides):,} photographs")

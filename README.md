@@ -380,7 +380,7 @@ pages. Prices are never collected, and every record links back to the gallery's 
 next month. Taavi Eelmaa's Lihtsad Kipskassid was taken out on 22 Oct 2026, when its file began
 to refuse ClaudeBot, and Allee galerii's stock is no longer read since 29 Oct 2026, for the same reason (its records
 stand as last read); Allee's coming auction lots
-are still read from the Mac. Each is fetched at the pace its file asks — `alleegalerii.ee`'s ten-second delay, for one —
+are still read from the Mac. Pictures go by the same rule: every script that opens one asks `data/picture_guard.py` first, so since 5 Nov 2026 none reads MuIS's, EKM's `/static`, `cms.tutar.ee` or Allee's, whose files refuse it; what was read before stays in the caches, and new pictures there go without. Each is fetched at the pace its file asks — `alleegalerii.ee`'s ten-second delay, for one —
 and a page already read is not read again.
 
 **Gallery stock is re-harvested monthly** by `.github/workflows/reharvest.yml`, at 04:00 UTC on the

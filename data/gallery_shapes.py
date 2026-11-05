@@ -9,13 +9,14 @@ before are fetched, so the monthly run is short.
 """
 import json, os, re, struct, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from picture_guard import readable
 
 UA = "EstonianArtCatalogue/1.0 (museaal.ee; contact info@museaal.ee)"
 OUT = "gallery_shapes.json"
 works = json.load(open("data.json", encoding="utf-8"))["works"]
 urls = sorted({w["im"][2:] for w in works if str(w.get("im", "")).startswith("g:")})
 shapes = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
-todo = [u for u in urls if u not in shapes]
+todo = readable([u for u in urls if u not in shapes], label="gallery shapes")
 print(f"gallery shapes: {len(urls):,} pictures, {len(shapes):,} measured, {len(todo):,} to read", flush=True)
 
 def size_of(b):

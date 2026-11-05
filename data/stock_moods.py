@@ -20,6 +20,7 @@ for Buy art's For you; a picture missing from either file is read again.
 import json, os, sys, io, time, urllib.request
 import numpy as np
 import taste
+from picture_guard import readable
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -36,6 +37,8 @@ tv = json.load(open(TOUT, encoding="utf-8")) if os.path.exists(TOUT) else {}
 tv = {im: v for im, v in tv.items() if im in set(ims)}
 todo = [im for im in ims if im not in have or im not in tv]
 if "--todo" in sys.argv:
+    # a week with only refused pictures left needs no CLIP: they would be on this list every week
+    todo = readable(todo, lambda im: im[2:], "stock moods")
     print(f"{len(todo)} stock pictures to score"); sys.exit(0 if todo else 1)
 
 M = np.load(os.path.join(HERE, "mood_words.npz"))
@@ -55,7 +58,7 @@ if os.path.exists(cache) and todo:
     for im in todo:
         if im in ids: vec[im] = E[ids[im]].astype(np.float32)
     print(f"{len(vec):,} of {len(todo):,} from embcache/", flush=True)
-rest = [im for im in todo if im not in vec]
+rest = readable([im for im in todo if im not in vec], lambda im: im[2:], "stock moods")
 if rest:
     import torch, open_clip
     from PIL import Image

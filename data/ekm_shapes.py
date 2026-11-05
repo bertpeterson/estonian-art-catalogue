@@ -9,13 +9,17 @@ kept. Only pictures not measured before are fetched, so the monthly run is short
 """
 import json, os, struct, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from picture_guard import readable
 
 BASE = "https://digikogu.ekm.ee/static/preview/image/"
 UA = "EstonianArtCatalogue/1.0 (museaal.ee; contact info@museaal.ee)"
 OUT = "ekm_shapes.json"
 imgs = json.load(open("ekm_images.json", encoding="utf-8"))
 shapes = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
-todo = [(oid, p) for oid, p in imgs.items() if oid not in shapes]
+def url_of(p):
+    d, f = p.rsplit("/", 1)
+    return BASE + d + "/tss_" + f
+todo = readable([(oid, p) for oid, p in imgs.items() if oid not in shapes], lambda t: url_of(t[1]), "EKM shapes")
 print(f"EKM shapes: {len(imgs):,} pictures, {len(shapes):,} measured, {len(todo):,} to read", flush=True)
 
 def jpeg_size(b):
@@ -34,10 +38,9 @@ def jpeg_size(b):
 
 def one(item):
     oid, p = item
-    d, f = p.rsplit("/", 1)
     for attempt in range(3):
         try:
-            r = urllib.request.Request(BASE + d + "/tss_" + f, headers={"User-Agent": UA})
+            r = urllib.request.Request(url_of(p), headers={"User-Agent": UA})
             with urllib.request.urlopen(r, timeout=30) as resp: b = resp.read()
             s = jpeg_size(b)
             return oid, (round(s[1] / s[0], 3) if s and s[0] else None)

@@ -19,6 +19,7 @@ small files. A picture checked once is not checked again, found or not.
 """
 import json, os, re, struct, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
+from picture_guard import readable
 
 UA = "EstonianArtCatalogue/1.0 (museaal.ee; contact info@museaal.ee)"
 OUT = "img_small.json"
@@ -91,8 +92,8 @@ def small(im):
             if exists(cand): return "g:" + cand
     return ""
 
-todo = sorted({w["im"] for w in W if (w.get("im") or "").startswith("g:")
-               and urllib.parse.urlparse(w["im"][2:]).netloc in WP and w["im"] not in done})
+todo = readable(sorted({w["im"] for w in W if (w.get("im") or "").startswith("g:")
+                        and urllib.parse.urlparse(w["im"][2:]).netloc in WP and w["im"] not in done}), lambda im: im[2:], "img_small")
 print(f"img_small: {len(todo):,} gallery pictures to check ({len(done):,} checked before)")
 with ThreadPoolExecutor(4) as ex:
     for im, s in zip(todo, ex.map(small, todo)):

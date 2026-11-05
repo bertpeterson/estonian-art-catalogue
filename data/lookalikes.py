@@ -22,6 +22,7 @@ import json, os, re, io, sys, time, threading, queue
 from concurrent.futures import ThreadPoolExecutor
 import urllib.request, urllib.parse
 import numpy as np
+from picture_guard import readable
 
 UA = "EstonianArtCatalogue/1.0 (museaal.ee; contact info@museaal.ee)"
 CACHE = "embcache"; OUT = "lookalikes.json"
@@ -54,7 +55,7 @@ if os.path.exists(emb_path):
 else:
     E = np.zeros((0, 512), np.float16); ids = []
 have = {i: n for n, i in enumerate(ids)}
-todo = [im for im in ims if im not in have]
+todo = readable([im for im in ims if im not in have], url_of, "lookalikes")
 print(f"{len(have):,} embedded before, {len(todo):,} to read", flush=True)
 
 if todo:
