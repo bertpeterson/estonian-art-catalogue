@@ -36,7 +36,7 @@ GONE = os.path.join(here, "stock_gone.json")
 # the script, and the gallery whose records it replaces in gallery_records.json
 QUICK = [("artner", "Artner"), ("vernissage", "Vernissage"), ("artman", "Artman"), ("artkeller", "Art Keller"), ("idla", "Idla Antiik"),
          ("artandtonic", "Art & Tonic"), ("eks", "E-Kunstisalong"), ("kogo", "Kogo galerii"), ("ruki", "Ruki galerii"),
-         ("tutar", "Tütar galerii"), ("haus", "Haus Galerii"), ("noba", "NOBA")]
+         ("tutar", "Tütar galerii"), ("haus", "Haus Galerii"), ("truus", "Galerii Truus"), ("noba", "NOBA")]
 # what the scripts write besides gallery_records.json; put back afterwards, so a run leaves only stock_gone.json changed
 SIDE = ["gallery_records.json", "noba_raw.json", "noba_sold.json"]
 key = lambda gid: "G" + re.sub(r"[^A-Za-z0-9]", "", gid)           # merge.py's k for a gallery record
