@@ -470,7 +470,12 @@ GALWORD = {"õlimaal": "oil painting", "õlimaalid": "oil paintings", "linool": 
            "raamimata": "unframed", "autori": "artist's", "ainueksemplar": "unique", "kantud": "transferred", "sepistatud": "forged", "tikand": "embroidery",
            "epoksiid": "epoxy", "vinüül": "vinyl", "sünteetika": "synthetics", "pross": "brooch", "aküül": "acrylic", "kõrgus": "height",
            "vesivärv": "watercolour", "külmnõel": "drypoint", "kivitrükk": "lithograph", "kõrgreljeef": "high relief", "vineerilõige": "plywood cut",
-           "kartongtrükk": "cardboard print", "mv": "b/w"}
+           "kartongtrükk": "cardboard print", "mv": "b/w",
+           # Galerii Truus's lines, and the slips in them ("segatehika", "lõuedil", "masoiit", "liane lõuend")
+           "õlipulk": "oil stick", "linane": "linen", "liane": "linen", "terasplaat": "steel plate", "raudplekk": "sheet iron",
+           "töödeldud": "worked", "instaleeritud": "installed", "solaarkristallid": "solar crystals", "objekt": "object",
+           "roosiõied": "rose blossoms", "granaatõuna": "pomegranate", "seemned": "seeds", "segatehika": "mixed technique",
+           "lõuedil": "on canvas", "masoiit": "masonite"}
 def term_gal(v):
     if not v: return None
     def word(m):                                                    # the gallery's capital kept: "Ofort. Plm" -> "Etching. Plate"
