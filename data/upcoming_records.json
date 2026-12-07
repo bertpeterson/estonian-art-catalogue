@@ -798,6 +798,21 @@
 "house": "Kunstikoda",
 "sale": "Kunstikoda jõuluoksjon 2026",
 "date": "2026-12-10",
+"artist": "Peeter Mudist",
+"title": "Tulevad poest (naise kaks vanust)",
+"year": "1994",
+"yl": "1994",
+"tech": "värviline linoollõige, paber",
+"dims": "23.8 x 24 cm",
+"start": null,
+"url": "https://kunstikoda.ee/product/mudist-peeter-tulevad-poest-linoolloige/",
+"lot": 13,
+"img": "https://kunstikoda.ee/wp-content/uploads/2025/02/IMGP4492-600x605.jpg"
+},
+{
+"house": "Kunstikoda",
+"sale": "Kunstikoda jõuluoksjon 2026",
+"date": "2026-12-10",
 "artist": "Richard Sööt",
 "title": "Rahvusromantiline teos",
 "year": null,
@@ -823,20 +838,5 @@
 "url": "https://kunstikoda.ee/product/woldemar-tank-talvemaastik/",
 "lot": 3,
 "img": "https://kunstikoda.ee/wp-content/uploads/2025/12/IMGP4435-600x458.jpg"
-},
-{
-"house": "Kunstikoda",
-"sale": "Kunstikoda jõuluoksjon 2026",
-"date": "2026-12-30",
-"artist": "Peeter Mudist",
-"title": "Tulevad poest (naise kaks vanust)",
-"year": "1994",
-"yl": "1994",
-"tech": "värviline linoollõige, paber",
-"dims": "23.8 x 24 cm",
-"start": null,
-"url": "https://kunstikoda.ee/product/mudist-peeter-tulevad-poest-linoolloige/",
-"lot": 13,
-"img": "https://kunstikoda.ee/wp-content/uploads/2025/02/IMGP4492-600x605.jpg"
 }
 ]

@@ -102,6 +102,15 @@ for path in cats:
         n += 1
     print(f"  {path:28} {sale or '?':34} lots {n}", flush=True)
 
+# a lot page's countdown can be wrong (2026-12: lot 13 of the jõuluoksjon said 30.12, the sale ends 10.12):
+# the lots of one coming sale take the date most of them carry
+for s in {r["sale"] for r in coming}:
+    ds = [r["date"] for r in coming if r["sale"] == s]
+    top = max(set(ds), key=ds.count)
+    for r in coming:
+        if r["sale"] == s and r["date"] != top:
+            print(f"  lot {r['lot']}: page says {r['date']}, put with its sale on {top}", flush=True)
+            r["date"] = top
 emit(HOUSE, [{k: r[k] for k in ("house", "sale", "date", "artist", "title", "year", "yl", "tech", "dims", "start", "url", "lot", "img")} for r in coming])
 prev = json.load(open("auction_records.json", encoding="utf-8")) if os.path.exists("auction_records.json") else []
 json.dump(sorted(merged(prev, HOUSE, recs), key=lambda r: (r["house"], str(r.get("date") or r.get("when") or ""), str(r["aid"]))),
