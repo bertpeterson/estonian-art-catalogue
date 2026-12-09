@@ -72,9 +72,9 @@ HOUSE_SITES = {
     "Vaal galerii": "vaal.ee", "Vernissage": "vernissage.ee",
 }
 PINNED = {"gallery", "shown", "sold", "known"}
-WITH_IMAGES = {"gallery", "shown", "known"}            # for sale, on show, the Mägi catalogue
+WITH_IMAGES = {"gallery", "shown", "known", "sold", "auction"}            # for sale, on show, the Mägi catalogue
 NO_IMAGES = set()
-PD_ONLY = {"sold", "auction"}                           # past listings and lots: only of a public-domain work
+PD_ONLY = set()                                         # was past listings and lots; every picture shown since 2026-12-09
 PRICE = {"pr": (20, 500_000), "lp": (20, 500_000), "as": (0, 2_000_000), "ap": (1, 2_000_000), "p": (1, 2_000_000)}
 URL_FIELDS = {"url", "u", "im"}
 

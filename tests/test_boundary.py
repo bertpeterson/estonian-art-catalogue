@@ -133,12 +133,7 @@ class Check(unittest.TestCase):
         self.assertIn("picture from another site than the work's page",
                       self.fails(data(im="g:https://images.example.com/x.jpg")))
         self.assertIn("picture not an http(s) gallery image", self.fails(data(im="g:javascript:alert(1)")))
-        self.assertIn("picture on a work that may not show one", self.fails(data(kind="sold")))   # a past listing, living artist
-        d = data(kind="sold"); d["artists"][0]["l"] = ["1882", "1925"]                             # ...and a public-domain one
-        self.assertEqual(self.fails(d), set())
-        d["artists"][0]["l"] = ["1882", ""]                                                       # born too late to assume dead long enough
-        self.assertIn("picture on a work that may not show one", self.fails(d))
-        self.assertIn("picture on a work that may not show one", self.fails(data(kind="auction")))
+        self.assertEqual(self.fails(data(kind="sold")), set())        # a past listing, any artist (every picture shown, 2026-12-09)
         # a gallery's own image host
         for mu, url, im in (("Tütar galerii", "https://www.tutar.ee/teosed/x", "g:https://cms.tutar.ee/x.jpg"),
                             ("Tokko & Arrak", "https://tokkoarrak.ee/x", "g:https://static1.squarespace.com/x.jpg")):

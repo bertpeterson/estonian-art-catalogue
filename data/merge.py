@@ -1260,7 +1260,7 @@ def _pd(a):
     return bool((d and d <= _Y - 71) or (b and not d and b <= _Y - 156))
 IMG = {"pd": 0, "muis": 0, "ekm": 0}
 for w in works:
-    if w.get("kind") not in (None, "held") or not _pd(artists[w["a"]]): continue
+    if w.get("kind") not in (None, "held"): continue      # every museum picture, in copyright or not (Bert, 2026-12-09)
     IMG["pd"] += 1
     if w.get("mi") and ("muis:" + str(w["mi"])) in _img: w["im"] = "m:" + _img["muis:" + str(w["mi"])]; IMG["muis"] += 1
     elif w.get("oi") and str(w["oi"]) in _ekm:
@@ -1272,7 +1272,7 @@ for w in works:
 # (art. 14, as above). A listing or lot by a later artist stays without.
 for w in works:
     pim = w.pop("_pim", None)
-    if pim and _web(pim) and _pd(artists[w["a"]]): w["im"] = "g:" + pim; IMG["past"] = IMG.get("past", 0) + 1
+    if pim and _web(pim): w["im"] = "g:" + pim; IMG["past"] = IMG.get("past", 0) + 1
 # A holder's photograph that is not of the work, found by hand (the private catalogue
 # check): another record's picture filed under this one -- Orlovski's rider on Jakovlev's
 # "Mehe portree" -- or the back of a frame or an album's cover. wrong_pictures.json maps
@@ -1337,7 +1337,7 @@ for w in works:
     # the works measured since
     picture_cuts.cut(w, _trim, _heads)
     if im.startswith("m:") and im[2:] in _muisr: w["ir"] = _muisr[im[2:]]
-print("  images: public-domain museum works", IMG["pd"], "-> MuIS", IMG["muis"], "EKM", IMG["ekm"], "· past gallery listings", IMG.get("past", 0), "· wrong pictures dropped", IMG.get("wrong", 0))
+print("  images: museum works", IMG["pd"], "-> MuIS", IMG["muis"], "EKM", IMG["ekm"], "· past gallery listings", IMG.get("past", 0), "· wrong pictures dropped", IMG.get("wrong", 0))
 
 # ---------- upcoming auction lots ----------
 # The lots of sales still to come (upcoming.py): shown on the artist's page and on one

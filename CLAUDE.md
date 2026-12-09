@@ -17,16 +17,13 @@ anything private (keys, accounts, personal plans, correspondence) out of this fi
 
 ## Rules
 
-- Images: museum works only by public-domain artists, embedded live from MuIS / EKM; gallery pictures
-  only for live stock, embedded from the gallery's own server, plus past listings of public-domain
-  artists (2026-10-23). Auction lots (2026-10-27): every lot of a coming sale, embedded from the
-  house's own server while the sale is ahead; past lots only by public-domain artists (Vaal's
-  from oksjon.vaal.ee by image id, 2026-10-28). Never past listings or past lots by later artists, or
-  in-copyright museum works. Embed, never copy. Settled; don't reopen.
+- Images (2026-12-09, user's call): every picture the sources have, whatever the artist's dates:
+  museum works from MuIS / EKM, gallery stock and past listings, auction lots coming and past, all
+  embedded from the holder's own server and named. Embed, never copy. Removal on request via info@.
 - Prices: asking prices of current stock (`data/asking_price.py`). A sold gallery work keeps a price
   only when its own page still shows it (Allee: "12 000 € Müüdud."), read fresh from that page and
   shown as "sold · listed at X €" (`lp`), never as what it sold for and never from an older snapshot.
-  Pictures for sold works follow the Images rule above.
+  
 - "The artwall" means the curated first page of the landing wall, `data/masterpieces.json`. Removing
   a work from it never removes it from the catalogue.
 - Never print or echo an API key in tool output.

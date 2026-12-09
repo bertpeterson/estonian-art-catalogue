@@ -1168,6 +1168,8 @@
     let detail = "";
     if (open){
       const life = (ar.l[0] || ar.l[1]) ? `${ar.l[0]}–${ar.l[1] || ""}` : "";
+      const _d = +(ar.l[1] || 0), _b = +(ar.l[0] || 0), _Y = new Date().getFullYear();
+      const isPD = _d ? _d <= _Y - 71 : !!(_b && _b <= _Y - 156);
       // the holder's own image of a public-domain work, loaded from the museum when the
       // record is opened; the caption says whose it is and that the work is out of copyright
       const im = (det(w).im || "");
@@ -1178,10 +1180,10 @@
       // same file (opendata.muis.ee/dhmedia/<id> resolves to it); EKM's to the file
       const imHref = im.startsWith("g:") ? (w.url || imSrc)
                    : im.startsWith("m:") ? `https://opendata.muis.ee/dhmedia/${encodeURIComponent(im.slice(2))}` : imSrc;
-      const imCap = w.kind === "known" ? esc(T("d_image", {h: musName("Konrad Mägi Sihtasutus")})) + " · " + esc(T("d_pd", {a: ar.n, l: life || "—"}))
-                  : im.startsWith("g:") && (w.kind === "sold" || w.kind === "auction") ? esc(T("d_image", {h: musName(w.mu)})) + " · " + esc(T(w.kind === "auction" ? "d_imglot" : "d_imgpast")) + " · " + esc(T("d_pd", {a: ar.n, l: life || "—"}))
+      const imCap = w.kind === "known" ? esc(T("d_image", {h: musName("Konrad Mägi Sihtasutus")})) + " · " + esc(T(isPD ? "d_pd" : "d_by", {a: ar.n, l: life || "—"}))
+                  : im.startsWith("g:") && (w.kind === "sold" || w.kind === "auction") ? esc(T("d_image", {h: musName(w.mu)})) + " · " + esc(T(w.kind === "auction" ? "d_imglot" : "d_imgpast")) + " · " + esc(T(isPD ? "d_pd" : "d_by", {a: ar.n, l: life || "—"}))
                   : im.startsWith("g:") ? esc(T("d_image", {h: musName(w.mu)})) + " · " + esc(T(w.kind === "shown" ? "d_imgshown" : "d_imgstock"))
-                  : esc(T("d_image", {h: musName(w.mu)})) + (im.startsWith("m:") ? " · MuIS" : " · EKM") + " · " + esc(T("d_pd", {a: ar.n, l: life || "—"}));
+                  : esc(T("d_image", {h: musName(w.mu)})) + (im.startsWith("m:") ? " · MuIS" : " · EKM") + " · " + esc(T(isPD ? "d_pd" : "d_by", {a: ar.n, l: life || "—"}));
       // the record's picture, less its colour chart where there is one: the box takes the
       // shape without it (r), no taller than 420px, and the link still opens the whole file
       const crop = w.tb ? `${tbAttr(w)} style="object-view-box:inset(${esc(w.tb)})"` : w.rs && w.r ? ` class="crop" style="aspect-ratio:1/${(w.r / 100).toFixed(3)};width:min(100%,${Math.round(420 / (w.r / 100))}px)${cropPos(w)}"` : "";
@@ -1452,7 +1454,7 @@
     if (state.artist !== null){
       const ar = A[state.artist], died = +(ar.l[1] || 0), born = +(ar.l[0] || 0), Y = new Date().getFullYear();
       const pd = died ? died <= Y - 71 : (born && born <= Y - 156);
-      if (!pd && (died || born)){
+      if (false && !pd && (died || born)){   // every picture shown since 2026-12-09: the note no longer holds
         // a living artist has no year to name: the term runs for their life and seventy
         // years after. A picture from a portfolio page (an artist's own archive, a
         // gallery's exhibitions) is shown as the page shows it, not only while on sale.
