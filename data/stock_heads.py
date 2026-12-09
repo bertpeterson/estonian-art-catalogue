@@ -17,6 +17,7 @@ from the middle until the next run):
     .venv-clip/bin/python stock_heads.py
 """
 import io, json, os, sys, time, urllib.request
+from picture_guard import readable
 from urllib.parse import urlparse
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
@@ -129,7 +130,7 @@ if __name__ == "__main__":
             ims[im] = w
     have = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
     have = {im: v for im, v in have.items() if im in ims}
-    todo = [im for im in sorted(ims) if im not in have]
+    todo = readable([im for im in sorted(ims) if im not in have], lambda im: im[2:], "stock heads")
     print(f"stock heads: {len(ims):,} pictures not square, {len(have):,} searched, {len(todo):,} to read", flush=True)
     if todo:
         fd = Finder()

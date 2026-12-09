@@ -10,13 +10,15 @@ fetched, so the monthly run is short.
 """
 import json, os, struct, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from picture_guard import readable
 
 UA = "EstonianArtCatalogue/1.0 (museaal.ee; contact info@museaal.ee)"
 OUT = "muis_shapes.json"
 works = json.load(open("data.json", encoding="utf-8"))["works"]
 ids = sorted({w["im"][2:] for w in works if str(w.get("im", "")).startswith("m:")})
 shapes = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
-todo = [i for i in ids if i not in shapes]
+url_of = lambda mid: f"https://www.muis.ee/digitaalhoidla/api/meedia/pisipilt?id={mid}"
+todo = readable([i for i in ids if i not in shapes], url_of, "MuIS shapes")
 print(f"MuIS shapes: {len(ids):,} pictures, {len(shapes):,} measured, {len(todo):,} to read", flush=True)
 
 def jpeg_size(b):
@@ -35,7 +37,7 @@ def jpeg_size(b):
 def one(mid):
     for attempt in range(2):
         try:
-            r = urllib.request.Request(f"https://www.muis.ee/digitaalhoidla/api/meedia/pisipilt?id={mid}", headers={"User-Agent": UA})
+            r = urllib.request.Request(url_of(mid), headers={"User-Agent": UA})
             with urllib.request.urlopen(r, timeout=40) as resp:
                 b = resp.read(65536)
                 s = jpeg_size(b)

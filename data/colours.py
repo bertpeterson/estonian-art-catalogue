@@ -17,6 +17,7 @@ Run with the other picture scripts:  python3 colours.py   (from data/; needs Pil
 import json, os, re, io, time, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
+from picture_guard import readable
 
 UA = "EstonianArtCatalogue/1.0 (museaal.ee; contact info@museaal.ee)"
 OUT = "colours.json"
@@ -56,7 +57,7 @@ if __name__ == "__main__":
     W = json.load(open("data.json", encoding="utf-8"))["works"]
     ims = sorted({w["im"] for w in W if w.get("im")})
     have = json.load(open(OUT)) if os.path.exists(OUT) else {}
-    todo = [im for im in ims if im not in have]
+    todo = readable([im for im in ims if im not in have], url_of, "colours")
     print(f"{len(ims):,} pictures, {len(have):,} read before, {len(todo):,} to read", flush=True)
     n = failed = 0; t0 = time.time()
     def save():

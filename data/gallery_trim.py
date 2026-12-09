@@ -20,6 +20,7 @@ from urllib.parse import urlparse, quote
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image
+from picture_guard import readable
 
 UA = "EstonianArtCatalogue/1.0 (museaal.ee; contact info@museaal.ee)"
 OUT = "gallery_trim.json"
@@ -86,7 +87,7 @@ if __name__ == "__main__":
     works = [w for w in d["works"] if str(w.get("im") or "").startswith("g:") and urlparse(w["im"][2:]).hostname in HOSTS]
     trim = json.load(open(OUT, encoding="utf-8")) if os.path.exists(OUT) else {}
     urls = sorted({w["im"][2:] for w in works})
-    todo = [u for u in urls if u not in trim]
+    todo = readable([u for u in urls if u not in trim], label="gallery trim")
     print(f"{len(urls)} pictures, {len(todo)} to read", flush=True)
     with ThreadPoolExecutor(3) as ex:
         for u, v in ex.map(read, todo):

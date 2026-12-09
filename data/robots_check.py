@@ -79,17 +79,50 @@ def paths_ok(h, txt):
     shut = [p for p in PATHS.get(h, []) for ua in ("estonianartcatalogue", "*") if not allowed(txt, ua, p)]
     return (False, f"closes {shut[0]}") if shut else (True, "ok")
 
-bad = []
-for h in HOSTS:
-    try:
-        r = urllib.request.Request(f"https://{h}/robots.txt", headers={"User-Agent": UA})
-        with urllib.request.urlopen(r, timeout=30) as f: txt = f.read().decode("utf-8", "replace") if f.status == 200 else ""
-    except Exception as e:
-        txt = ""
-    ok, why = verdict(txt)
-    if ok: ok, why = paths_ok(h, txt)
-    print(f"  {'ok ' if ok else 'NO '} {h:28} {why}")
-    if not ok: bad.append((h, why))
-if bad:
-    print("\nROBOTS: a source asks not to be collected from; the run stops here:", bad); sys.exit(1)
-print(f"\nROBOTS: {len(HOSTS)} sources read, none says no")
+# Picture and museum hosts: their files are read and reported, never a stop (a refusal in HOSTS ends
+# the run, and these refuse). data/picture_guard.py is what keeps scripts off them; its PINNED list
+# is changed by hand, so a line here that differs from it is the prompt to look.
+WATCH = {"www.muis.ee": ["/digitaalhoidla/api/meedia/pisipilt?id=1", "/dhmedia/1", "/OAIService/OAIService"],
+         "opendata.muis.ee": ["/object/1", "/dhmedia/1"],
+         "digikogu.ekm.ee": ["/static/preview/image/a/t2_b.jpg", "/ekm/search/"],
+         "cms.tutar.ee": ["/uploads/gallery/a.jpeg"], "alleegalerii.ee": ["/wp-content/uploads/a.jpg"],
+         "artrovert.ee": ["/wp-content/uploads/a.jpg"], "static1.squarespace.com": ["/static/a/b/c/1/a.jpg"],
+         "images.auctionet.com": ["/a.jpg"]}
+def watch():
+    from picture_guard import PINNED, refuses
+    print("\nPicture and museum hosts (warn only; data/picture_guard.py keeps scripts off them):")
+    for h, paths in WATCH.items():
+        pinned = [p for p in paths if refuses(PINNED.get(h, ""), p)]
+        try:
+            r = urllib.request.Request(f"https://{h}/robots.txt", headers={"User-Agent": UA})
+            with urllib.request.urlopen(r, timeout=30) as f: txt = f.read().decode("utf-8", "replace") if f.status == 200 else ""
+        except Exception as e:
+            print(f"  ?    {h:28} robots.txt unread ({e}){'; stays shut, pinned' if pinned else ''}"); continue
+        shut = [p for p in paths if refuses(txt, p)]
+        opened, closed = [p for p in pinned if p not in shut], [p for p in shut if p not in pinned]
+        if opened: print(f"  WARN {h:28} no longer closes {opened[0]}; still pinned shut in picture_guard.py")
+        elif closed: print(f"  WARN {h:28} closes {closed[0]}; the guard skips it, and it is not pinned")
+        elif shut: print(f"  shut {h:28} closes {shut[0]}, as pinned")
+        else: print(f"  ok   {h}")
+
+def main():
+    bad = []
+    for h in HOSTS:
+        try:
+            r = urllib.request.Request(f"https://{h}/robots.txt", headers={"User-Agent": UA})
+            with urllib.request.urlopen(r, timeout=30) as f: txt = f.read().decode("utf-8", "replace") if f.status == 200 else ""
+        except Exception as e:
+            txt = ""
+        ok, why = verdict(txt)
+        if ok: ok, why = paths_ok(h, txt)
+        print(f"  {'ok ' if ok else 'NO '} {h:28} {why}")
+        if not ok: bad.append((h, why))
+    try: watch()
+    except Exception as e: print(f"\npicture and museum hosts not read: {e}")      # warn only, whatever happens
+    print()
+    if bad:
+        print("ROBOTS: a source asks not to be collected from; the run stops here:", bad); sys.exit(1)
+    print(f"ROBOTS: {len(HOSTS)} sources read, none says no")
+
+if __name__ == "__main__":
+    main()
