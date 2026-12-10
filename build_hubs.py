@@ -101,7 +101,7 @@ def artist_slugs(A, W):
         for i in ids[1:]: out[i] = f"{s}-{i}"
     return out
 ARTIST_SLUG = artist_slugs(A, W)
-CHARTS = {k: v for k, v in (json.load(open("data/chart_sides.json", encoding="utf-8")) if os.path.exists("data/chart_sides.json") else {}).items() if v}
+import picture_cuts; CHARTS = picture_cuts.charts()   # and the cards marked by eye (hand_crops.json)
 POS = {"l": "100% 50%", "r": "0% 50%", "t": "50% 100%", "b": "50% 0%"}
 # the empty border a gallery's file carries (data/gallery_trim.py, "tb" from merge.py): the tile draws the picture without
 # it (object-view-box; trim.js does the same from data-tb in a browser that does not know the property)

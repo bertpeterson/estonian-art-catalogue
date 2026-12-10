@@ -74,7 +74,7 @@ _gaps = [i - (_tw[j - 1][0] if j else 0) for j, (i, _) in enumerate(_tw)]
 open(f"{OUT}/data/taste-wall.bin", "wb").write(struct.pack(f"<I{len(_tw)}I", len(_tw), *_gaps) + b"".join(v for _, v in _tw))
 
 # the colour charts data/chart_side.py found in the museums' photographs: {picture: [side, fraction]}
-CHARTS = {k: v for k, v in (json.load(open("data/chart_sides.json", encoding="utf-8")) if os.path.exists("data/chart_sides.json") else {}).items() if v}
+import picture_cuts; CHARTS = picture_cuts.charts()   # and the cards marked by eye (hand_crops.json)
 
 index, detail = [], collections.defaultdict(dict)
 for i, w in enumerate(W):

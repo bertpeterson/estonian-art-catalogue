@@ -6,6 +6,10 @@ merge.py gives them to every work as it writes data.json. The two files are meas
 (CLIP; local_cuts.sh, daily), after the weekly run has brought the new stock in, so a build gives them
 to the works that came since and have none yet (stock_check.py apply -> late()): the measurements
 go live with the next build, not with the next merge.
+
+Also here, what a person marked by eye in a museum's photograph (hand_crops.json, {picture: [side l|r|t|b or 0,
+fraction, height over width]}): the museums refuse scripts, so a new photograph's colour card is cut where someone
+looking at it said. charts() lays those marks over chart_side.py's, late() gives the work the photograph's shape.
 """
 import json, os
 
@@ -35,7 +39,20 @@ def cut(w, trim, heads):
     return new
 
 
+def charts():
+    """{picture: [side, fraction]} of the colour cards to cut away: chart_side.py's, then those marked by eye"""
+    c = _load("chart_sides.json")
+    c.update({im: [s, f] if s else 0 for im, (s, f, _) in _load("hand_crops.json").items()})
+    return {im: v for im, v in c.items() if v}
+
+
 def late(works):
-    """the works measured since data.json was written: how many were given a cut"""
-    trim, heads = _load("gallery_trim.json"), _load("stock_heads.json")
-    return sum(cut(w, trim, heads) for w in works)
+    """the works measured since data.json was written: how many were given a cut, or a shape seen by eye"""
+    trim, heads, hand = _load("gallery_trim.json"), _load("stock_heads.json"), _load("hand_crops.json")
+    n = 0
+    for w in works:
+        new = cut(w, trim, heads)
+        v = hand.get(w.get("im"))
+        if v and w.get("ir") != v[2]: w["ir"] = v[2]; new = True
+        n += new
+    return n

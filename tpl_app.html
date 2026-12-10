@@ -1419,6 +1419,9 @@
       BAKED_LIVE = false;
       if (home && !SL.size && !SAV.size && !mixUse() && LANG === "en" && state.wLimit === 72 && reg.querySelector(".wall[data-seed]")) return;
     }
+    // ...and a visitor whose own wall is to be dealt keeps the baked one until the pictures' addresses are in
+    // (loadPics renders then): drawn without them it was seventy-two empty tiles for a second or more (2026-12-10)
+    if (home && !state.open && !PICS && typeof detailOf === "function" && reg.querySelector(".wall[data-seed]")){ picsWanted = true; loadPics(); return; }
     // Artist and the wall together: the pictures artist by artist, each under their
     // name, in the artists' chosen order -- not the mixed wall, on which the grouping
     // and its order changed nothing that could be seen
@@ -1917,7 +1920,8 @@
   let PICS = typeof detailOf === "function" ? null : {}, picsP = null, picsWanted = false;
   function loadPics(){
     if (picsP) return picsP;
-    picsP = fetch("data/pics.json?v=__V_INDEX__").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    const early = picsEarly; picsEarly = null;       // asked for beside the index, where this visit's wall needs it
+    picsP = (early || fetch("data/pics.json?v=__V_INDEX__")).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(p => { PICS = p; if (picsWanted) render(); })
       .catch(() => { picsP = null; });
     return picsP;
@@ -1991,7 +1995,8 @@
     const MULTI = new Set(["Print", "Sculpture", "Relief", "Illustration", "Bookplate", "Poster"]);
     // A highlighted title folds across years and media too: the ten drawings and
     // prints of Raud's Kalevipoja laul are one composition on the wall.
-    const tKey = w => `${w.a}|${String(w.t).toLowerCase().replace(/[\s.,;:"'«»„“”]+/g, " ").trim()}`;
+    const memo = f => { const m = new Map(); return w => { let v = m.get(w); if (v === undefined) m.set(w, v = f(w)); return v; }; };   // asked several times a picture, of 115,000
+    const tKey = memo(w => `${w.a}|${String(w.t).toLowerCase().replace(/[\s.,;:"'«»„“”]+/g, " ").trim()}`);
     const dupKey = w => `${tKey(w)}|${w.hl != null ? "" : (w.y ?? "")}`;
     // One museum object catalogued twice is one picture too: EKM's own record of a sheet
     // ("EKM 34818 KR 294") beside MuIS's ("EKM j 34818 KR 294"), or a whole sheet (no
@@ -2000,7 +2005,7 @@
     // in: "/a" and "/b" alone are the two sides of a sheet, two pictures. EKM writes a
     // sub-number "283/124" where MuIS has "283:124" (Erich von Kügelgen's thirty
     // paintings were each on his wall twice); "/a-h" is the whole run of a set.
-    const objKey = w => w.nu ? `${w.a}|${w.mu}|${String(w.nu).replace(/\/[a-z]+\b/gi, "").replace(/(\d)\/(?=\d)/g, "$1:").replace(/\bj\s+/g, "").replace(/\s+/g, " ").trim()}` : null;
+    const objKey = memo(w => w.nu ? `${w.a}|${w.mu}|${String(w.nu).replace(/\/[a-z]+\b/gi, "").replace(/(\d)\/(?=\d)/g, "$1:").replace(/\bj\s+/g, "").replace(/\s+/g, " ").trim()}` : null);
     const wholes = new Set(pics.filter(w => w.nu && !/\/[a-z](?![\w-])/i.test(w.nu)).map(objKey));
     const seen = new Map(), dups = new Map();
     // the fold keeps the first it sees, so a masterpiece or highlight goes first
@@ -3048,6 +3053,15 @@
   document.documentElement.dataset.ready = Math.round(performance.now());   // the app is up (and a test's signal)
   }   // end boot
 
+  // The landing wall is dealt for a visitor with a list, saved artists or three opened works (mixReady), and that deal
+  // needs the pictures' addresses: asked for now, behind the index, not after it. Anyone else's wall is in the page.
+  let picsEarly = null;
+  try {
+    const has = (k, n) => [].concat(JSON.parse(localStorage.getItem(k) || "[]")).length >= n;
+    if (!/^#(?!(lang|theme)=\w+(&|$))./.test(location.hash) && (has("museaal.shortlist", 1) || has("museaal.artists", 1) || has("museaal.seen", 3))){
+      picsEarly = fetch("data/pics.json?v=__V_INDEX__", {priority: "low"}); picsEarly.catch(() => {});
+    }
+  } catch(e){}
   Promise.all([
     fetch("data/index.json?v=__V_INDEX__", {priority: "high"}).then(r => r.json()),   // ahead of the pictures: on a phone they took the line
     fetch("data/i18n.json?v=__V_I18N__").then(r => r.json())

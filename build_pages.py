@@ -334,7 +334,7 @@ def hub_line(ws, lang):
     if m_: parts.append(T["by_med"] + ": " + " · ".join(m_))
     if u_: parts.append(T["by_mus"] + ": " + " · ".join(u_))
     return f'<p class="rel">{"<br>".join(parts)}</p>' if parts else ""
-CHARTS = {k: v for k, v in (json.load(open("data/chart_sides.json", encoding="utf-8")) if os.path.exists("data/chart_sides.json") else {}).items() if v}
+import picture_cuts; CHARTS = picture_cuts.charts()   # and the cards marked by eye (hand_crops.json)
 POS = {"l": "100% 50%", "r": "0% 50%", "t": "50% 100%", "b": "50% 0%"}
 crop = H.crop
 MRANK = {"Painting": 0, "Watercolour": 1, "Sculpture": 2, "Mixed media": 3, "Installation": 3, "Drawing": 4, "Sketch": 5, "Photograph": 6, "Print": 7}
