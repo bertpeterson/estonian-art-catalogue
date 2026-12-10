@@ -21,4 +21,9 @@ class HandCrops(unittest.TestCase):
         self.assertEqual(ws[0]["ir"], 1.6)
         self.assertEqual(P.late(ws), 0)
 
+    def test_only_a_cut_or_a_look_clears_a_tartu_photograph(self):
+        mus = ["Eesti Kunstimuuseum", "Tartu Kunstimuuseum"]
+        ws = [{"im": im, "mu": 1} for im in ("m:a", "m:b", "m:c", "m:d", "m:e", "g:x", None)] + [{"im": "m:e", "mu": 0}, {"im": "m:e"}]
+        self.assertEqual(P.unchecked(ws, mus), {2, 4})   # c: chart_side.py saw no card, nobody has looked; e: never read
+
 if __name__ == "__main__": unittest.main()

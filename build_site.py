@@ -76,6 +76,8 @@ open(f"{OUT}/data/taste-wall.bin", "wb").write(struct.pack(f"<I{len(_tw)}I", len
 # the colour charts data/chart_side.py found in the museums' photographs: {picture: [side, fraction]}
 import picture_cuts; CHARTS = picture_cuts.charts()   # and the cards marked by eye (hand_crops.json)
 
+UNCHECKED = picture_cuts.unchecked(W, d["vocab"]["mu"])   # cu: may show a card, so not on the landing wall's first page
+
 index, detail = [], collections.defaultdict(dict)
 for i, w in enumerate(W):
     # the light record: nothing that is null, nothing the reader can infer -- the
@@ -93,6 +95,7 @@ for i, w in enumerate(W):
         # fetched; the address itself stays in the shard
         if heavy.get("im"):
             light["p"] = 1
+            if i in UNCHECKED: light["cu"] = 1
             # ...and the tile's shape, height over width, so the wall lays out right on
             # the first paint: the photograph's own shape, or the record's dimensions
             # when the photograph's is unknown. Where data/chart_side.py found a colour

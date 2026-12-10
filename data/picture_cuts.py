@@ -46,6 +46,15 @@ def charts():
     return {im: v for im, v in c.items() if v}
 
 
+def unchecked(works, museums):
+    """the positions of Tartu Art Museum's photographs that show no cut and that nobody has looked at: most of that
+    museum's carry a colour card (84% of those read before its pictures were closed to scripts), and chart_side.py's
+    "none" missed some, so only a mark by eye clears one. The landing wall's first page leaves them out."""
+    c, hand = charts(), _load("hand_crops.json")
+    return {i for i, w in enumerate(works) if (w.get("im") or "").startswith("m:") and w.get("mu") is not None
+            and museums[w["mu"]] == "Tartu Kunstimuuseum" and w["im"] not in c and w["im"] not in hand}
+
+
 def late(works):
     """the works measured since data.json was written: how many were given a cut, or a shape seen by eye"""
     trim, heads, hand = _load("gallery_trim.json"), _load("stock_heads.json"), _load("hand_crops.json")

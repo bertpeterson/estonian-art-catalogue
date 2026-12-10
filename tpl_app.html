@@ -1863,7 +1863,7 @@
         sc[j] = b;
       }
       const top = [];
-      for (let j = 0; j < n; j++){ const w = W[pos[j]]; if (sc[j] > 0 && !w.mp && !skip.has(w.k)) top.push(j); }
+      for (let j = 0; j < n; j++){ const w = W[pos[j]]; if (sc[j] > 0 && !w.mp && !w.cu && !skip.has(w.k)) top.push(j); }
       top.sort((x, y) => sc[y] - sc[x]); top.length = Math.min(top.length, 300);
       // drawn by chance, the nearest likeliest: weight 1/(20 + place), an artist at most twice
       const f = [], perA = new Map(), wts = top.map((_, r) => 1 / (20 + r));
@@ -1877,7 +1877,7 @@
         perA.set(w.a, (perA.get(w.a) || 0) + 1); f.push(w.k);
       }
       // the wildcards: key works by anyone, pictured, by chance, an artist once
-      const pick = new Set(f), hls = W.filter(w => w.hl != null && !w.mp && at.has(w.i) && !skip.has(w.k) && !pick.has(w.k));
+      const pick = new Set(f), hls = W.filter(w => w.hl != null && !w.mp && !w.cu && at.has(w.i) && !skip.has(w.k) && !pick.has(w.k));
       const xs = [], xa = new Set();
       while (xs.length < 20 && hls.length){
         const w = hls.splice(Math.floor(Math.random() * hls.length), 1)[0];
@@ -2100,7 +2100,7 @@
     const MINE_AT = new Map();
     if (mixed && !strict && atHome && (SL.size || SAV.size)){
       const art = new Map(savedArtists().map(i => [i, []])), saved = [];
-      for (const w of unique){ if (SL.has(w.k)) saved.push(w); else if (art.has(w.a)) art.get(w.a).push(w); }
+      for (const w of unique){ if (SL.has(w.k)) saved.push(w); else if (art.has(w.a) && !w.cu) art.get(w.a).push(w); }
       const when = new Map([...SL].map((k, i) => [k, i]));
       saved.sort((x, y) => when.get(y.k) - when.get(x.k));        // the latest saved first
       const best = (x, y) => (x.mp || 1e9) - (y.mp || 1e9) || (x.hl ?? 1e9) - (y.hl ?? 1e9) || medRank(x) - medRank(y) || hash(x.k + VISIT) - hash(y.k + VISIT);
@@ -2113,22 +2113,23 @@
     { const mk = moodKeys(); if (mk && !strict && !opt.cols && !opt.deal) ordered = [...unique].sort((x, y) => mk.get(x.k) - mk.get(y.k)); }   // a mood: the nearest to the word first
     // ...and after My List, the deal for you (mixCheck): three heavyweights, two look-alikes and a wildcard a
     // row of six, for the first page; the rest keep their places below. With artists saved, one look-alike a row
-    // gives way to more by those artists themselves (A): their key works first, in an order of the visit, taking turns
+    // gives way to more by those artists themselves (A): their key works first, in an order of the visit, taking turns.
+    // A Tartu photograph nobody has checked for a colour card (cu, picture_cuts.py) waits below the first page, unless saved
     const dealt = mixed && !strict && atHome && (mixUse() || SAV.size > 0);
     if (dealt){
       if (!BYK) BYK = new Map(W.map(w => [w.k, w]));
-      const inWall = new Set(ordered), take = ks => ks.map(k => BYK.get(k)).filter(w => w && inWall.has(w) && !MINE_AT.has(w));
+      const inWall = new Set(ordered), take = ks => ks.map(k => BYK.get(k)).filter(w => w && inWall.has(w) && !MINE_AT.has(w) && !w.cu);
       const q = {F: MIX ? take(MIX.f) : [], X: MIX ? take(MIX.w) : [], A: []}, extra = new Set([...q.F, ...q.X]);
       if (SAV.size){
         const by = new Map(savedArtists().map(i => [i, []]));
-        for (const w of ordered) if (by.has(w.a) && !MINE_AT.has(w) && !extra.has(w)) by.get(w.a).push(w);
+        for (const w of ordered) if (by.has(w.a) && !MINE_AT.has(w) && !extra.has(w) && !w.cu) by.get(w.a).push(w);
         const key = w => (w.mp || w.hl != null ? 0 : 1) * 1e10 + hash(w.k + VISIT);
         const ls = [...by.values()].filter(l => l.length).map(l => l.sort((x, y) => key(x) - key(y)))
           .sort((x, y) => hash(x[0].k + VISIT) - hash(y[0].k + VISIT));
         for (let r = 0; q.A.length < 24 && ls.some(l => l.length > r); r++) for (const l of ls) if (l[r] && q.A.length < 24) q.A.push(l[r]);
         q.A.forEach(w => extra.add(w));
       }
-      q.H = ordered.slice(MINE_AT.size).filter(w => !extra.has(w));
+      q.H = ordered.slice(MINE_AT.size).filter(w => !extra.has(w) && !w.cu);
       // the first rows go to works whose holder has a small picture: MuIS has one size, the full scan, up to 2 MB
       if (PICS){
         const lead = (l, n) => { const a = l.filter(w => !String(PICS[w.i] || "m:").startsWith("m:")).slice(0, n), s = new Set(a); return a.concat(l.filter(w => !s.has(w))); };

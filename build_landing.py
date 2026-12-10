@@ -109,7 +109,7 @@ _M = [r[6] for r in rows if r[6].get("mp")]
 _M = _M[:36] + sorted(_M[36:], key=lambda w: fnv(key(w) + SEED + "m"))
 _mt, _ka = {_tk(w) for w in _M}, collections.defaultdict(list)
 for w in sorted(uniq, key=lambda w: fnv(key(w) + SEED + "k")):
-    if w.get("hl") is not None and w["hl"] < 1000 and not w.get("mp") and _tk(w) not in _mt:
+    if w.get("hl") is not None and w["hl"] < 1000 and not w.get("mp") and _tk(w) not in _mt and not light[key(w)].get("cu"):   # cu: a colour card nobody has ruled out
         _mt.add(_tk(w)); _ka[w["a"]].append(w)
 _kl = sorted(_ka.values(), key=lambda l: fnv(key(l[0]) + SEED))
 _K = [l[r] for r in range(max(map(len, _kl), default=0)) for l in _kl if len(l) > r]
