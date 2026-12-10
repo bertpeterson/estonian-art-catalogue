@@ -101,6 +101,18 @@ const check = (name, ok, detail) => { console.log(`${ok ? "ok  " : "FAIL"} ${nam
   await open("#decade=1920", 5000);
   check("decade: wall", (await ev(`document.querySelectorAll(".wt").length`)) >= 12);
   check("no host that refuses scripts answered this Chrome", !reached.length, reached[0] || `${asked} pictures asked for, none reached`);
+  // a visitor with a list comes back to their own wall, drawn from the page before the app and left alone by it
+  // (museaal.wallnext: wallNext in tpl_app.html, WALL_JS in build_index.py)
+  await send("Page.navigate", {url: `http://127.0.0.1:${port}/privacy.html`}); await sleep(800);
+  await ev(`localStorage.setItem("ekr:lang", "en"); localStorage.setItem("museaal.artists", '["konrad-magi"]'); localStorage.removeItem("museaal.wallnext")`);
+  await open("", 2000);
+  for (let i = 0; i < 40 && !(await ev(`!!localStorage.getItem("museaal.wallnext")`)); i++) await sleep(500);
+  await ev(`localStorage.setItem("kept", JSON.parse(localStorage.getItem("museaal.wallnext") || '{"t":[]}').t.map(x => x.k).sort().join())`);
+  await send("Page.navigate", {url: `http://127.0.0.1:${port}/privacy.html`}); await sleep(500); await ev(`sessionStorage.clear()`);
+  await open("", 5000);
+  check("landing: a returning visitor's own wall is drawn at once and stays", (await ev(`!!document.documentElement.dataset.ready && !!document.querySelector(".wall[data-mine]")
+        && [...document.querySelectorAll("#register .wt")].map(x => x.dataset.wt).sort().join() === localStorage.getItem("kept")`)) === true);
+  await ev(`localStorage.clear(); sessionStorage.clear()`);
   check("no JavaScript errors", errors.length === 0, errors.slice(0, 3).join(" | "));
   for (const [f, needle] of [["stats.html", "The auction record"], ["stats-et.html", "Kataloog arvudes"], ["a/konrad-magi.html", 'class="wt"'], ["a/index.html", "Artists A"],
                              ["k/konrad-magi.html", 'hreflang="en" href="https://museaal.ee/a/konrad-magi"'], ["k/index.html", "Kunstnikud A"], ["sitemap.xml", "k/konrad-magi<"],

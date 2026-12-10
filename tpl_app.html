@@ -1417,6 +1417,12 @@
     // its tiles are links -- and every later render draws afresh.
     if (BAKED_LIVE){
       BAKED_LIVE = false;
+      // ...and a returning visitor's own wall, drawn from the last visit's deal, likewise
+      if (home && snapOn() && SNAP.l === LANG && state.wLimit === 72 && !state.open && !WORK_SORTS.includes(state.sort) && reg.querySelector(".wall[data-mine]")){
+        reg.querySelector(".wall").insertAdjacentHTML("afterend", `<button class="more" data-wmore="1" style="margin-bottom:22px">${esc(T("wall_more", {n: fmt(72)}))}</button>`);
+        setTimeout(loadPics, 1500);               // for the next wall or record this visitor opens
+        return;
+      }
       if (home && !SL.size && !SAV.size && !mixUse() && LANG === "en" && state.wLimit === 72 && reg.querySelector(".wall[data-seed]")) return;
     }
     // ...and a visitor whose own wall is to be dealt keeps the baked one until the pictures' addresses are in
@@ -1441,7 +1447,8 @@
       return;
     }
     const listSet = home ? [] : wall ? set.filter(w => !wallPic(w)) : set;
-    let html = wall ? wallHTML(set.filter(wallPic), home ? -1 : listSet.length, state.artist === null) : "";
+    const pics = wall ? set.filter(wallPic) : [], first = home && state.wLimit === 72 && !state.open && !WORK_SORTS.includes(state.sort);
+    let html = wall ? wallHTML(first ? homePics(pics) : pics, home ? -1 : listSet.length, state.artist === null) : "";
     // A decade opened on its wall is named above the pictures -- the decade, its period
     // and its note, which otherwise waited in the gutter of the list under the wall --
     // so a jump to the top of the view says where it is and still shows the pictures first
@@ -1808,7 +1815,14 @@
   };
   const mixSig = () => [...SL].sort().join(",") + "|" + [...SAV].sort().join(",");
   const mixReady = () => SL.size > 0 || SAV.size > 0 || SEEN.length >= 3;
-  let MIX = (m => m && Array.isArray(m.f) && Array.isArray(m.w) ? m : null)(lsJSON(MIX_KEY, null));
+  // ...and the whole wall it makes is kept too, addresses and all (museaal.wallnext, 2026-12-10): the page draws it
+  // before the app is here (WALL_JS in build_index.py), so a returning visitor's wall neither waits for the catalogue
+  // nor replaces another. It holds while the list is the one it was dealt for (listRaw).
+  const NEXT_KEY = "museaal.wallnext";
+  const listRaw = () => { try { return (localStorage.getItem(SL_KEY) || "[]") + "|" + (localStorage.getItem(SA_KEY) || "[]"); } catch(e){ return ""; } };
+  const SNAP = (x => x && x.m && x.t.every(t => KEYSET.has(t.k)) ? x : null)(window.__wall || null);
+  const snapOn = () => !!SNAP && SNAP.s === listRaw();
+  let MIX = (m => m && Array.isArray(m.f) && Array.isArray(m.w) ? m : null)(snapOn() ? SNAP.m : lsJSON(MIX_KEY, null));
   const mixUse = () => !!MIX && mixReady();
   let TW = null, mixP = null, mixFail = false, mixNext = false, BYK = null;
   const twLoad = () => TW ? Promise.resolve(TW) : fetch("data/taste-wall.bin?v=__V_INDEX__")
@@ -1878,8 +1892,31 @@
   function mixCheck(){
     if (!mixReady() || mixP || mixFail) return;
     if (!MIX || MIX.sig !== mixSig())
-      mixP = dealMix().then(m => { MIX = m; mixSave(m); mixP = null; if (pristine() && !listKeys()) render(); }, () => { mixFail = true; mixP = null; });
-    else if (!mixNext){ mixNext = true; setTimeout(() => dealMix().then(mixSave, () => {}), 6000); }
+      mixP = dealMix().then(m => { MIX = m; mixSave(m); mixP = null; wallLater(m); if (pristine() && !listKeys()) render(); }, () => { mixFail = true; mixP = null; });
+    else if (!mixNext){ mixNext = true; setTimeout(() => dealMix().then(m => { mixSave(m); wallLater(m); }, () => {}), 6000); }
+  }
+  // the next visit's wall, from a deal: worked out when the page is idle
+  let wallT = null;
+  function wallLater(m){
+    clearTimeout(wallT);
+    wallT = setTimeout(() => loadPics().then(() => (window.requestIdleCallback || setTimeout)(() => { try { wallNext(m); } catch(e){} })), 1500);
+  }
+  function wallNext(m){
+    if (!PICS || m.sig !== mixSig()) return;
+    const was = [MIX, VISIT], seed = String(Math.random()).slice(2, 8);
+    let t;
+    MIX = m; VISIT = seed;
+    try { t = wallHTML(homePics(W.filter(w => latestLot(w) && wallPic(w))), -1, true, {deal: true}); } finally { [MIX, VISIT] = was; }
+    if (t.length !== 72) return;
+    try { localStorage.setItem(NEXT_KEY, JSON.stringify({v: 1, at: Date.now(), l: LANG, s: listRaw(), seed, m, t})); } catch(e){}
+  }
+  // what the landing wall's first page can draw on: the masterpieces, the key works, the saved works and artists, the
+  // deal, and whatever shares a title or a photograph with one of those (for the fold) -- not all 115,000 pictures
+  function homePics(pics){
+    const sa = new Set(savedArtists()), mix = new Set(MIX ? [...MIX.f, ...MIX.w] : []), ts = new Set(), sp = new Set();
+    const core = w => w.mp || w.hl != null || SL.has(w.k) || sa.has(w.a) || mix.has(w.k), tk = w => w.a + "|" + String(w.t).toLowerCase();
+    for (const w of pics) if (core(w)){ ts.add(tk(w)); if (w.sp) sp.add(w.sp); }
+    return pics.filter(w => core(w) || ts.has(tk(w)) || (w.sp && sp.has(w.sp)));
   }
   // What the register is restricted to: your list, a list someone shared, or nothing.
   const listKeys = () => state.shared || (state.list ? SL : null);
@@ -1957,7 +1994,7 @@
   // build's own where that did not run), so the app's first paint keeps the order the visitor already sees;
   // without one, random
   const BAKED = document.querySelector(".wall[data-seed]");
-  const VISIT = BAKED ? BAKED.dataset.seed : String(Math.random()).slice(2, 8);
+  let VISIT = BAKED ? BAKED.dataset.seed : String(Math.random()).slice(2, 8);
   let BAKED_LIVE = !!BAKED;
   const BAKED_KEYS = BAKED && BAKED.dataset.keys ? BAKED.dataset.keys.split(",") : null;
   const wallCols = () => { const w = reg.clientWidth || innerWidth; return w >= 1100 ? 6 : w >= 720 ? 4 : w >= 480 ? 3 : 2; };
@@ -2012,7 +2049,8 @@
     // a sort chosen over the wall orders it exactly -- titles A-Z, the latest first --
     // with none of the featured order's precedence (one artist's walls in the artist
     // view keep theirs)
-    const strict = !opt.cols && WORK_SORTS.includes(state.sort);
+    const atHome = opt.deal || (pristine() && !listKeys());
+    const strict = !opt.cols && !opt.deal && WORK_SORTS.includes(state.sort);
     const base = sortRows(pics, state.decOrder !== "earliest").map((w, i) => [w, i]);
     const unique = (strict ? base : base
       .sort((a, b) => (a[0].mp || 1e9) - (b[0].mp || 1e9) || (a[0].hl ?? 1e9) - (b[0].hl ?? 1e9) || a[1] - b[1])).map(x => x[0]).filter(w => {
@@ -2038,7 +2076,7 @@
     // turns dealt in a fixed shuffle (a hash of the record key) rather than by year, so
     // Mägi, Wiiralt, Arrak, Estna and Leis sit side by side at the top of the 1920s or
     // the whole catalogue instead of twenty 1440s woodcuts.
-    const mixed = state.artist === null && !opt.cols;
+    const mixed = opt.deal || (state.artist === null && !opt.cols);
     // Works sharing a title are different works -- Triik's three Laikmaa portraits, three
     // Sõttaminek -- but side by side they read as one picture shown three times. So every
     // title is shown once before any is shown twice, and of a highlighted title only the
@@ -2060,7 +2098,7 @@
     // ...and on the untouched page, before the masterpieces, My List: the works saved and the best of the
     // artists saved (their masterpieces and key works, paintings first), taking turns, two rows at most
     const MINE_AT = new Map();
-    if (mixed && !strict && pristine() && !listKeys() && (SL.size || SAV.size)){
+    if (mixed && !strict && atHome && (SL.size || SAV.size)){
       const art = new Map(savedArtists().map(i => [i, []])), saved = [];
       for (const w of unique){ if (SL.has(w.k)) saved.push(w); else if (art.has(w.a)) art.get(w.a).push(w); }
       const when = new Map([...SL].map((k, i) => [k, i]));
@@ -2072,11 +2110,11 @@
     }
     let ordered = strict ? unique : inner.map(x => [x[0], x[1], medRank(x[0]), turn(x[0]), tier(x[0]), mixed ? hash(x[0].k) : 0])
       .sort((a, b) => mp(a[0]) - mp(b[0]) || hl(a[0]) - hl(b[0]) || a[4] - b[4] || a[3] - b[3] || rep.get(a[0]) - rep.get(b[0]) || a[2] - b[2] || a[5] - b[5] || a[1] - b[1]).map(x => x[0]);
-    { const mk = moodKeys(); if (mk && !strict && !opt.cols) ordered = [...unique].sort((x, y) => mk.get(x.k) - mk.get(y.k)); }   // a mood: the nearest to the word first
+    { const mk = moodKeys(); if (mk && !strict && !opt.cols && !opt.deal) ordered = [...unique].sort((x, y) => mk.get(x.k) - mk.get(y.k)); }   // a mood: the nearest to the word first
     // ...and after My List, the deal for you (mixCheck): three heavyweights, two look-alikes and a wildcard a
     // row of six, for the first page; the rest keep their places below. With artists saved, one look-alike a row
     // gives way to more by those artists themselves (A): their key works first, in an order of the visit, taking turns
-    const dealt = mixed && !strict && pristine() && !listKeys() && (mixUse() || SAV.size > 0);
+    const dealt = mixed && !strict && atHome && (mixUse() || SAV.size > 0);
     if (dealt){
       if (!BYK) BYK = new Map(W.map(w => [w.k, w]));
       const inWall = new Set(ordered), take = ks => ks.map(k => BYK.get(k)).filter(w => w && inWall.has(w) && !MINE_AT.has(w));
@@ -2091,6 +2129,11 @@
         q.A.forEach(w => extra.add(w));
       }
       q.H = ordered.slice(MINE_AT.size).filter(w => !extra.has(w));
+      // the first rows go to works whose holder has a small picture: MuIS has one size, the full scan, up to 2 MB
+      if (PICS){
+        const lead = (l, n) => { const a = l.filter(w => !String(PICS[w.i] || "m:").startsWith("m:")).slice(0, n), s = new Set(a); return a.concat(l.filter(w => !s.has(w))); };
+        q.H = lead(q.H, 10); for (const c of "FXA") q[c] = lead(q[c], 4);
+      }
       const at = {H: 0, F: 0, X: 0, A: 0}, out = ordered.slice(0, MINE_AT.size), PAT = SAV.size ? "HAHXFH" : "HFHXFH";
       for (let s = 0; out.length < 72 && at.H < q.H.length; s++){
         const c = at[PAT[s % 6]] < q[PAT[s % 6]].length ? PAT[s % 6] : "H";
@@ -2100,10 +2143,12 @@
       ordered = out.concat(ordered.filter(w => !used.has(w)));
     }
     // on the untouched page the baked order leads, exactly, so nothing jumps
-    if (mixed && !strict && BAKED_KEYS && pristine() && !listKeys() && !MINE_AT.size && !dealt){
+    if (mixed && !strict && !opt.deal && BAKED_KEYS && atHome && (BAKED.dataset.mine ? snapOn() : !MINE_AT.size && !dealt)){
       const pos = new Map(BAKED_KEYS.map((k, i) => [k, i]));
       ordered.sort((a, b) => (pos.has(a.k) ? pos.get(a.k) : 1e9) - (pos.has(b.k) ? pos.get(b.k) : 1e9));
     }
+    if (opt.deal) return ordered.slice(0, 72).map(w => ({k: w.k, u: imgSrc(picOf(w)), r: w.r ? w.r / 100 : 1, c: cropPos(w).slice(1), tb: w.tb || "", n: dups.get(w) || 0,
+      h: `#artist=${slug(A[w.a].n)}&open=${encodeURIComponent(w.k)}`, t: w.t, a: A[w.a].n, l: `${A[w.a].n} · ${w.y ?? T("nd")} · ${abbr(w.mu)}`}));
     const shown = ordered.slice(0, opt.limit || state.wLimit);
     // the open record may be a picture beyond the tiles on show -- a drawing far down an
     // artist's wall, reached by a link -- and opens above the wall all the same
@@ -3058,7 +3103,8 @@
   let picsEarly = null;
   try {
     const has = (k, n) => [].concat(JSON.parse(localStorage.getItem(k) || "[]")).length >= n;
-    if (!/^#(?!(lang|theme)=\w+(&|$))./.test(location.hash) && (has("museaal.shortlist", 1) || has("museaal.artists", 1) || has("museaal.seen", 3))){
+    if (!window.__wall && !/^#(?!(lang|theme)=\w+(&|$))./.test(location.hash) && (has("museaal.shortlist", 1) || has("museaal.artists", 1) || has("museaal.seen", 3)
+        || (localStorage.getItem("ekr:lang") || ([].concat(navigator.languages || []).some(l => /^et\b/i.test(l)) ? "et" : "en")) === "et")){   // the page's own wall is in English
       picsEarly = fetch("data/pics.json?v=__V_INDEX__", {priority: "low"}); picsEarly.catch(() => {});
     }
   } catch(e){}

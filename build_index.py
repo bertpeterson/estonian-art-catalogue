@@ -121,6 +121,24 @@ WALL_JS=(SM.OPEN+'(function(){try{var wall=document.querySelector("#register .wa
  'var seed=null,nav=((performance.getEntriesByType&&performance.getEntriesByType("navigation")[0])||{}).type,ref=null;try{ref=new URL(document.referrer)}catch(e){}'
  'try{if(nav==="back_forward"||(nav!=="reload"&&ref&&ref.origin===location.origin&&ref.pathname!==location.pathname))seed=sessionStorage.getItem("museaal.deal")}catch(e){}'
  'if(!/^\\d{1,6}$/.test(seed||""))seed=String(Math.random()).slice(2,8);try{sessionStorage.setItem("museaal.deal",seed)}catch(e){}'
+  # a returning visitor's own wall, kept by the app at the last visit (wallNext in tpl_app.html): drawn now, if the list is still
+ # the one it was dealt for. Back from a page of the site: the wall that was there. Built as elements, pictures from https only.
+ 'var fresh=nav==="reload"||!(nav==="back_forward"||(ref&&ref.origin===location.origin&&ref.pathname!==location.pathname)),S=null;'
+ 'try{var LS=localStorage,raw=(!fresh&&sessionStorage.getItem("museaal.wallnow"))||LS.getItem("museaal.wallnext");S=raw&&JSON.parse(raw);'
+ 'if(!S||S.v!==1||!S.t||S.t.length!==72||S.s!==(LS.getItem("museaal.shortlist")||"[]")+"|"+(LS.getItem("museaal.artists")||"[]")||Date.now()-S.at>2592e6)S=null;'
+ 'if(S)sessionStorage.setItem("museaal.wallnow",raw);else sessionStorage.removeItem("museaal.wallnow")}catch(e){S=null}'
+ 'var lay=function(out){var w=document.getElementById("register").clientWidth||innerWidth,n=w>=1100?6:w>=720?4:w>=480?3:2,cols=[];wall.textContent="";'
+ 'for(var j=0;j<n;j++){var d=document.createElement("div");d.className="wcol";wall.appendChild(d);cols.push({e:d,h:0})}'
+ 'out.forEach(function(t){var c=cols.reduce(function(a,b){return b.h<a.h?b:a}),i=t.querySelector("img[data-src]");'
+ 'if(!c.h&&i){i.src=i.getAttribute("data-src");i.removeAttribute("data-src")}c.h+=(+t.getAttribute("data-r")||1)+.32;c.e.appendChild(t)});'
+ 'wall.setAttribute("data-cols",n);wall.setAttribute("data-dealt","");wall.setAttribute("data-seed",seed);wall.setAttribute("data-keys",out.map(function(t){return t.getAttribute("data-wt")}).join(","));pool.remove()};'
+ 'if(S){try{var el=function(n,o){var e=document.createElement(n);for(var a in o)e.setAttribute(a,o[a]);return e},mine=S.t.map(function(x){'
+ 'if(!/^https:\\/\\//.test(x.u)||!/^#artist=/.test(x.h))throw 0;var r=(+x.r||1).toFixed(3),'
+ 'a=el("a",{"class":"wt","data-wt":x.k,"data-r":r,href:x.h,title:x.t+" \u00b7 "+x.a}),'
+ 'i=el("img",{src:"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7","data-src":x.u,alt:x.t+", "+x.a,referrerpolicy:"no-referrer-when-downgrade"}),'
+ 'p=el("span",{"class":"wt-cap"}),b=el("i",{}),q=el("span",{});i.style.cssText="aspect-ratio:1/"+r+";"+x.c;if(x.tb)i.setAttribute("data-tb",x.tb);'
+ 'b.textContent=x.t;if(x.n){var g=el("span",{"class":"src-tag"});g.textContent="\u00d7"+x.n;b.appendChild(g)}q.textContent=x.l;p.appendChild(b);p.appendChild(q);a.appendChild(i);a.appendChild(p);return a});'
+ 'seed=String(S.seed);lay(mine);wall.setAttribute("data-mine","1");window.__wall=S;return}catch(e){try{sessionStorage.removeItem("museaal.wallnow")}catch(e){}}}'
  'var fnv=function(s){var h=2166136261;for(var i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0},'
  'k=function(t){return t.getAttribute("data-wt")},by=function(f){return function(a,b){return f(a)-f(b)}},'
  'ts=[].slice.call(wall.querySelectorAll(".wt")).concat([].slice.call(pool.content.querySelectorAll(".wt")));'
@@ -130,13 +148,12 @@ WALL_JS=(SM.OPEN+'(function(){try{var wall=document.querySelector("#register .wa
  'var ka={},kl=[],K=[];ts.forEach(function(t){var a=t.getAttribute("data-a");if(a!==null)(ka[a]||(kl.push(ka[a]=[]),ka[a])).push(t)});'
  'kl.forEach(function(l){l.sort(by(function(t){return fnv(k(t)+seed+"k")}))});kl.sort(by(function(l){return fnv(k(l[0])+seed)}));'
  'for(var r=0;r<6;r++)kl.forEach(function(l){if(l[r])K.push(l[r])});'
+  # the first rows: works with a small picture (MuIS has only the full scan)
+ 'var lead=function(l,n){var a=l.filter(function(t){var i=t.querySelector("img[data-src]");return i&&i.getAttribute("data-src").indexOf("//www.muis.ee/")<0}).slice(0,n);return a.concat(l.filter(function(t){return a.indexOf(t)<0}))};'
+ 'M=lead(M,12);K=lead(K,6);'
  'var out=[],m=0,q=0;for(var i=0;i<72;i++){var t=i%3===2?(K[q]?K[q++]:M[m++]):(M[m]?M[m++]:K[q++]);if(!t)break;out.push(t)}'
  'if(out.length<72)return;'
- 'var w=document.getElementById("register").clientWidth||innerWidth,n=w>=1100?6:w>=720?4:w>=480?3:2,cols=[];wall.textContent="";'
- 'for(var j=0;j<n;j++){var d=document.createElement("div");d.className="wcol";wall.appendChild(d);cols.push({e:d,h:0})}'
- 'out.forEach(function(t){var c=cols.reduce(function(a,b){return b.h<a.h?b:a}),i=t.querySelector("img[data-src]");'
- 'if(!c.h&&i){i.src=i.getAttribute("data-src");i.removeAttribute("data-src")}c.h+=(+t.getAttribute("data-r")||1)+.32;c.e.appendChild(t)});'
- 'wall.setAttribute("data-cols",n);wall.setAttribute("data-dealt","");wall.setAttribute("data-seed",seed);wall.setAttribute("data-keys",out.map(k).join(","));pool.remove()}catch(e){}})()</script>')
+ 'lay(out)}catch(e){}})()</script>')
 if _os.path.exists('site/landing.json'):
     _L=_json.load(open('site/landing.json',encoding='utf-8'))
     _et=lambda k: '<template id="et-'+k+'">'+_L[k+'_et']+'</template>' if _L.get(k+'_et') else ''
