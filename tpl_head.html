@@ -423,6 +423,7 @@ a.linkbtn{text-decoration:none}
   /* a search renders up to fifty rows in each of thirty decades; the groups below the
      fold are laid out only when scrolled to, which is most of a keystroke's cost */
   content-visibility:auto;contain-intrinsic-size:auto 900px}
+.whole .group{content-visibility:visible}
 .group:last-child{border-bottom:0}
 .gutter{position:sticky;top:66px;align-self:start}
 .g-num{font-family:var(--serif-text);font-weight:500;font-size:2.9rem;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;display:block}
@@ -674,6 +675,7 @@ footer .nav{display:none}   /* the links are in the page head already; kept in t
 .up-when{font-family:var(--mono);font-size:var(--fs-xs);letter-spacing:.06em;color:var(--grey-4)}
 .up-p,.up-pr,.up-note{font-size:.76rem;color:var(--grey-6)}.up-p a,.up-note a{color:inherit;border-bottom:1px solid var(--rule)}
 .up-note{margin-top:6px}
+.list-head{font-family:var(--mono);font-weight:400;font-size:.78rem;letter-spacing:.08em;color:var(--ink-soft);margin:34px 0 18px}
 .hub-link{border-bottom:1px solid var(--rule);color:var(--grey-6)}
 footer p.nav,footer p.foot1{grid-column:1/-1;max-width:none;margin-bottom:-12px}   /* the two crawlable lines span the columns; the three paragraphs sit beneath, aligned */
 footer b{color:var(--ink);font-weight:500}

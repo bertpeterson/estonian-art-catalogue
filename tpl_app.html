@@ -382,10 +382,10 @@
                  mood:null, view:null, viewKey:"", wLimit:72,   // the artwall: chosen for one view (viewKey), or null for the rule
                  aLimit:new Map(),   // artist by artist on the wall: pictures shown per artist beyond the first ten
                  decade:null, media:new Set(), museums:new Set(), cats:new Set(), srcs:new Set(),
-                 artist:null, sub:null, letter:null, idxOpen:false, idxQ:"", idxLimit:120, idxSort:"az", showEarly:false, origins:new Set(), groups:new Set(), sort:"featured", onWall:false, year:null, gLimit:50, from:null, to:null, undOnly:false, open:null, expand:new Set(),
+                 artist:null, sub:null, letter:null, idxOpen:false, idxQ:"", idxLimit:120, idxSort:"az", showEarly:false, origins:new Set(), groups:new Set(), sort:"featured", onWall:false, year:null, gLimit:50, from:null, to:null, undOnly:false, open:null, openRow:null, expand:new Set(),
                  auLimit:20,      // artists drawn in the auction view before "more"
                  auOpen:new Set()};   // the sales opened on their lots in the list of past sales
-  const LIMIT_DEC = 50, LIMIT_ART = 18;
+  const LIMIT_DEC = 50, LIMIT_ART = 18, LIMIT_ONE = 300;   // one artist's decade is listed whole: Tihemets has 211 in the 1960s
   const slug = s => (s||"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"")
       .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
   // "By artist" from the Buy Art band: an artist's "N for sale" leads to their own for-sale page, when they have one.
@@ -1151,8 +1151,15 @@
     return (s && !(s instanceof Promise) && s[w.i]) || null;
   }
 
+  // The whole list stands under the artwall, so a work with a picture is on the page twice. It opens
+  // where it was clicked: above the wall (WALL_OPEN, its key) or at its own row (state.openRow), never both.
+  let WALL_OPEN = null;
+  const openRowBtn = (closed) => {          // closed: a list row just shut, which keeps its place too
+    const k = state.open || closed, all = k ? document.querySelectorAll(`.row-btn[data-id="${CSS.escape(k)}"]`) : [];
+    return all[state.openRow === k ? all.length - 1 : 0] || null;
+  };
   function rowHTML(w, showArtist){
-    const id = w.k, open = state.open === id, ar = A[w.a];
+    const id = w.k, open = state.open === id && WALL_OPEN !== id, ar = A[w.a];
     // A museum that wrote "19. sajand" told us the century; showing "n.d." for it
     // throws that away. 174 records are dated to a century but not to a year.
     const cy = w.y == null && w.yl ? (w.yl.match(/(?:sajand:\s*)(\d{1,2})/i) || w.yl.match(/(\d{1,2})\s*\.?\s*saj/i)
@@ -1259,7 +1266,7 @@
   }
 
   function groupHTML(key, gutter, items, showArtist){
-    const LIMIT = state.group === "artist" ? LIMIT_ART : LIMIT_DEC;
+    const LIMIT = state.artist !== null && state.group !== "auction" ? LIMIT_ONE : state.group === "artist" ? LIMIT_ART : LIMIT_DEC;
     const gk = String(key);                       // dataset values are always strings
     const n = items.length, exp = state.expand.has(gk);
     const shown = exp ? items : items.slice(0, LIMIT);
@@ -1296,25 +1303,31 @@
   // (content-visibility). The open record is kept where it was on the screen.
   // a wall tile's placeholder until window.__lz gives it its picture
   const PH = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
-  function render(){
+  function render(closed){
     noteSeen(state.open); mixCheck(); steerSync();
-    const sel = state.open ? `.row-btn[data-id="${CSS.escape(state.open)}"]` : null;
-    const was = sel && document.querySelector(sel);
-    const top = was ? was.getBoundingClientRect().top : null;
+    const was = openRowBtn(closed), onWall = b => !!b.closest(".wall-open");
+    const at = was && onWall(was);
+    let top = was ? was.getBoundingClientRect().top : null;
     renderInner();
+    // held only where it stays in its place: a tile clicked on the wall has a row in the list below too,
+    // and is not to be kept at that row's height
+    { const el = openRowBtn(closed); if (!el || onWall(el) !== at) top = null; }
+    // ...and then the groups are laid out at their full height at once, not as placeholders: an artist's
+    // decade of 200 rows taking its height a frame later threw the page by thousands of pixels
+    reg.classList.toggle("whole", top != null);
     if (window.__lz) window.__lz(reg);             // the new wall's pictures, as they come near
     if (top != null){
-      const el = document.querySelector(sel);
+      const el = openRowBtn(closed);
       if (el){ const d = el.getBoundingClientRect().top - top; if (Math.abs(d) > 1) window.scrollBy(0, d); }
     }
-    hold(sel, top);
+    hold(top, closed);
   }
   // The groups above come back as 900px placeholders and take their real heights a
   // frame or two later, which carried the open record off the screen (a first opening
   // renders twice: once at the click, once when its details arrive). The record is
   // held in place until the page has stopped moving, or the reader scrolls.
   let holdN = 0;
-  function hold(sel, top){
+  function hold(top, closed){
     const n = ++holdN;
     if (top == null) return;
     const stop = () => { if (holdN === n) holdN++; };
@@ -1322,7 +1335,7 @@
     let still = 0, frames = 0;
     const step = () => {
       if (holdN !== n) return;
-      const el = document.querySelector(sel); if (!el) return;
+      const el = openRowBtn(closed); if (!el) return;
       const d = el.getBoundingClientRect().top - top;
       if (Math.abs(d) > 1){ window.scrollBy(0, d); still = 0; } else still++;
       if (still < 12 && ++frames < 90) requestAnimationFrame(step);
@@ -1330,6 +1343,7 @@
     requestAnimationFrame(step);
   }
   function renderInner(){
+    WALL_OPEN = null;
     syncOrder();
     if (state.view && state.viewKey !== scopeKey()) state.view = null;   // a List / Artwall choice is for one view
     renderDoors(); accFromLink(); renderListBar(); renderAccTop();
@@ -1446,9 +1460,12 @@
         + (all.length > order.length ? `<p class="tl-note">${esc(T("art_nopics", {n: fmt(all.length - order.length)}))}</p>` : "");
       return;
     }
-    const listSet = home ? [] : wall ? set.filter(w => !wallPic(w)) : set;
+    // every work of the view, under the wall too: the list there held only the works without a picture, and
+    // read as the whole of a decade with most of it missing (2026-12-10)
+    const listSet = home ? [] : set;
     const pics = wall ? set.filter(wallPic) : [], first = home && state.wLimit === 72 && !state.open && !WORK_SORTS.includes(state.sort);
     let html = wall ? wallHTML(first ? homePics(pics) : pics, home ? -1 : listSet.length, state.artist === null) : "";
+    if (html.startsWith('<div class="wall-open')) WALL_OPEN = state.open;
     // A decade opened on its wall is named above the pictures -- the decade, its period
     // and its note, which otherwise waited in the gutter of the list under the wall --
     // so a jump to the top of the view says where it is and still shows the pictures first
@@ -1547,7 +1564,14 @@
       // way in, and the register says so. A narrow view (an artist, a single decade)
       // is short enough to stay flat, and a search always is.
       const compact = state.artist === null && !state.q && !state.sale && keys.length > 6 && listSet.length > 300;
-      if (!compact) html += keys.map(decSection).join("");
+      if (!compact){
+        // named, and one click away from the count line: the wall above it is long
+        if (wall && keys.length){
+          html += `<h2 class="list-head" id="full-list">${esc(T("list_head", {n: fmt(listSet.length)}))}</h2>`;
+          $("countline").insertAdjacentHTML("beforeend", ` · <a class="hub-link" href="#full-list" data-tolist>${esc(T("list_link"))}</a>`);
+        }
+        html += keys.map(decSection).join("");
+      }
       else html += `<p class="empty">${esc(T("pickdecade_note", {n: fmt(listSet.length)}))}</p>`;
     } else {
       // The last word is not the surname when the name ends in a bracket -- "Johann
@@ -2162,7 +2186,7 @@
     const shown = ordered.slice(0, opt.limit || state.wLimit);
     // the open record may be a picture beyond the tiles on show -- a drawing far down an
     // artist's wall, reached by a link -- and opens above the wall all the same
-    const openW = state.open && ordered.find(w => w.k === state.open);
+    const openW = state.open && state.openRow !== state.open && ordered.find(w => w.k === state.open);
     // Every tile has its shape before its picture arrives -- the record's height and
     // width, so a 41 x 26 cm painting is an upright tile from the first paint -- and
     // the columns are filled by those shapes, shortest column next. Nothing moves
@@ -2403,6 +2427,10 @@
     window.scrollTo({top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - off - 14),
                      behavior: smooth && !matchMedia("(prefers-reduced-motion:reduce)").matches ? "smooth" : "auto"});
   };
+  $("countline").addEventListener("click", e => {
+    if (!e.target.closest("[data-tolist]")) return;
+    e.preventDefault(); jumpTo($("full-list"));      // the address is the app's own state, not an anchor
+  });
   const viewTop = fallback => $("countline").hidden ? fallback : $("countline");
   document.addEventListener("click", e => {
     const a = e.target.closest("[data-setcat]"); if (!a) return;
@@ -2484,8 +2512,8 @@
     if (wt){
       if (wt.tagName === "A") e.preventDefault();   // a baked tile is a link for the moments before the app; once it is here, it opens in place
       const id = wt.dataset.wt;
-      if (state.open === id){ state.open = null; render(); pushHash(); return; }
-      state.open = id;
+      if (state.open === id && state.openRow !== id){ state.open = null; render(); pushHash(); return; }
+      state.open = id; state.openRow = null;
       const w = W.find(x => x.k === id);
       if (typeof loadShard === "function" && w && w.h && !detailOf(w)) loadShard(shardOf(w)).then(() => { if (state.open === id) render(); });
       render(); pushHash();
@@ -2498,13 +2526,17 @@
     }
     const b = e.target.closest(".row-btn"); if (!b) return;
     const id = b.dataset.id;
-    if (state.open === id){ state.open = null; render(); pushHash(); return; }
-    state.open = id;
+    if (b.closest(".row").dataset.open === "true"){
+      const inList = !b.closest(".wall-open");
+      state.open = null; if (inList) state.openRow = id;
+      render(inList ? id : undefined); pushHash(); return;
+    }
+    state.open = id; state.openRow = b.closest(".wall-open") ? null : id;
     const w = W.find(x => x.k === id);
     if (w && w.h && !detailOf(w)) loadShard(shardOf(w)).then(() => { if (state.open === id) render(); });
     render(); pushHash();
     if (state.open){
-      const el = reg.querySelector(`.row-btn[data-id="${CSS.escape(id)}"]`);
+      const el = openRowBtn();
       if (el) el.focus({preventScroll:true});
     }
   });
