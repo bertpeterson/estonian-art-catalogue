@@ -113,12 +113,12 @@ const check = (name, ok, detail) => { console.log(`${ok ? "ok  " : "FAIL"} ${nam
   check("landing: a returning visitor's own wall is drawn at once and stays", (await ev(`!!document.documentElement.dataset.ready && !!document.querySelector(".wall[data-mine]")
         && [...document.querySelectorAll("#register .wt")].map(x => x.dataset.wt).sort().join() === localStorage.getItem("kept")`)) === true);
   {
-    // no Tartu photograph that may show a colour card (cu, picture_cuts.py) on the first page: dealt, baked or pooled
+    // no Tartu, Pärnu or Hiiumaa photograph that may show a colour card (cu, picture_cuts.py) on the first page: dealt, baked or pooled
     const C = JSON.parse(fs.readFileSync(path.join(DIR, "data/index.json"), "utf-8")).cols, cu = new Set(); let at = 0;
     for (const g of (C.cu || {i: []}).i) cu.add(String(C.nu[at += g]).replace(/\s+/g, ""));
     const own = (await ev(`localStorage.getItem("kept")`) || "").split(","), html = fs.readFileSync(path.join(DIR, "index.html"), "utf-8");
     const baked = [...html.matchAll(/data-wt="([^"]+)"/g)].map(m => m[1]), bad = [...own, ...baked].filter(k => cu.has(k));
-    check("landing: no Tartu picture with an unchecked colour card", cu.size > 5000 && own.length === 72 && baked.length >= 72 && !bad.length, `${cu.size} unchecked, ${own.length} dealt, ${baked.length} baked, ${bad.slice(0, 3)}`);
+    check("landing: no picture with an unchecked colour card", cu.size > 5000 && own.length === 72 && baked.length >= 72 && !bad.length, `${cu.size} unchecked, ${own.length} dealt, ${baked.length} baked, ${bad.slice(0, 3)}`);
   }
   {
     // a work this browser keeps off its first page (/#wall-off=<key>): a masterpiece, not on the wall at once, not after

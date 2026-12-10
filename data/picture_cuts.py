@@ -46,13 +46,16 @@ def charts():
     return {im: v for im, v in c.items() if v}
 
 
+# the museums most of whose checked photographs carry a colour card: Tartu about 85%, Pärnu 73%, Hiiumaa 68% (2026-12-10)
+CARDED = {"Tartu Kunstimuuseum", "Pärnu Muuseum", "Hiiumaa Muuseumid"}
+
+
 def unchecked(works, museums):
-    """the positions of Tartu Art Museum's photographs that show no cut and that nobody has looked at: most of that
-    museum's carry a colour card (84% of those read before its pictures were closed to scripts), and chart_side.py's
-    "none" missed some, so only a mark by eye clears one. The landing wall's first page leaves them out."""
+    """the positions of those museums' photographs that have no cut and that nobody has looked at: chart_side.py's
+    "none" missed some cards, so only a mark by eye clears one. The landing wall's first page leaves them out."""
     c, hand = charts(), _load("hand_crops.json")
     return {i for i, w in enumerate(works) if (w.get("im") or "").startswith("m:") and w.get("mu") is not None
-            and museums[w["mu"]] == "Tartu Kunstimuuseum" and w["im"] not in c and w["im"] not in hand}
+            and museums[w["mu"]] in CARDED and w["im"] not in c and w["im"] not in hand}
 
 
 def late(works):
