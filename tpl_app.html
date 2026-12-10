@@ -1802,6 +1802,15 @@
   // nearest what was kept or opened (taste-wall.bin: the first 32 taste bytes), an artist at most twice; the
   // wildcards from the key works. Each visit's deal is made in the background and kept (museaal.wallmix) for the
   // next, so the wall never re-deals under the reader; only the first deal, or one after the list changed, lands at once.
+  // the works this browser keeps off the first page (museaal.walloff, set by /#wall-off=<key>: WALL_JS in
+  // build_index.py), in every copy of the same artist, title and year
+  const OFFW = new Set();
+  { let ks = []; try { ks = [].concat(JSON.parse(localStorage.getItem("museaal.walloff") || "[]")); } catch(e){}
+    if (ks.length){
+      const id = w => `${w.a}|${String(w.t).toLowerCase()}|${w.y ?? ""}`, ids = new Set(W.filter(w => ks.includes(w.k)).map(id));
+      for (const w of W) if (ids.has(id(w))) OFFW.add(w);
+    } }
+  const noFirst = w => !!w.cu || OFFW.has(w);
   const SEEN_KEY = "museaal.seen", MIX_KEY = "museaal.wallmix";
   const lsJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch(e){ return d; } };
   const SEEN = [].concat(lsJSON(SEEN_KEY, [])).filter(k => typeof k === "string" && KEYSET.has(k));
@@ -1863,7 +1872,7 @@
         sc[j] = b;
       }
       const top = [];
-      for (let j = 0; j < n; j++){ const w = W[pos[j]]; if (sc[j] > 0 && !w.mp && !w.cu && !skip.has(w.k)) top.push(j); }
+      for (let j = 0; j < n; j++){ const w = W[pos[j]]; if (sc[j] > 0 && !w.mp && !noFirst(w) && !skip.has(w.k)) top.push(j); }
       top.sort((x, y) => sc[y] - sc[x]); top.length = Math.min(top.length, 300);
       // drawn by chance, the nearest likeliest: weight 1/(20 + place), an artist at most twice
       const f = [], perA = new Map(), wts = top.map((_, r) => 1 / (20 + r));
@@ -1877,7 +1886,7 @@
         perA.set(w.a, (perA.get(w.a) || 0) + 1); f.push(w.k);
       }
       // the wildcards: key works by anyone, pictured, by chance, an artist once
-      const pick = new Set(f), hls = W.filter(w => w.hl != null && !w.mp && !w.cu && at.has(w.i) && !skip.has(w.k) && !pick.has(w.k));
+      const pick = new Set(f), hls = W.filter(w => w.hl != null && !w.mp && !noFirst(w) && at.has(w.i) && !skip.has(w.k) && !pick.has(w.k));
       const xs = [], xa = new Set();
       while (xs.length < 20 && hls.length){
         const w = hls.splice(Math.floor(Math.random() * hls.length), 1)[0];
@@ -2094,13 +2103,13 @@
     // ...and before all of that, on a mixed wall, the masterpieces -- in their chosen
     // order, dealt a little differently each visit (a rank slips up to 36 places),
     // so the wall opens on the same great works but not always the same first row
-    const mp = w => MINE_AT.has(w) ? MINE_AT.get(w) - 1e6 : (mixed && w.mp) ? w.mp + (hash(w.k + VISIT) % 36) : 1e9;
+    const mp = w => MINE_AT.has(w) ? MINE_AT.get(w) - 1e6 : (mixed && w.mp && !(atHome && OFFW.has(w))) ? w.mp + (hash(w.k + VISIT) % 36) : 1e9;
     // ...and on the untouched page, before the masterpieces, My List: the works saved and the best of the
     // artists saved (their masterpieces and key works, paintings first), taking turns, two rows at most
     const MINE_AT = new Map();
     if (mixed && !strict && atHome && (SL.size || SAV.size)){
       const art = new Map(savedArtists().map(i => [i, []])), saved = [];
-      for (const w of unique){ if (SL.has(w.k)) saved.push(w); else if (art.has(w.a) && !w.cu) art.get(w.a).push(w); }
+      for (const w of unique){ if (SL.has(w.k) && !OFFW.has(w)) saved.push(w); else if (art.has(w.a) && !noFirst(w)) art.get(w.a).push(w); }
       const when = new Map([...SL].map((k, i) => [k, i]));
       saved.sort((x, y) => when.get(y.k) - when.get(x.k));        // the latest saved first
       const best = (x, y) => (x.mp || 1e9) - (y.mp || 1e9) || (x.hl ?? 1e9) - (y.hl ?? 1e9) || medRank(x) - medRank(y) || hash(x.k + VISIT) - hash(y.k + VISIT);
@@ -2118,18 +2127,18 @@
     const dealt = mixed && !strict && atHome && (mixUse() || SAV.size > 0);
     if (dealt){
       if (!BYK) BYK = new Map(W.map(w => [w.k, w]));
-      const inWall = new Set(ordered), take = ks => ks.map(k => BYK.get(k)).filter(w => w && inWall.has(w) && !MINE_AT.has(w) && !w.cu);
+      const inWall = new Set(ordered), take = ks => ks.map(k => BYK.get(k)).filter(w => w && inWall.has(w) && !MINE_AT.has(w) && !noFirst(w));
       const q = {F: MIX ? take(MIX.f) : [], X: MIX ? take(MIX.w) : [], A: []}, extra = new Set([...q.F, ...q.X]);
       if (SAV.size){
         const by = new Map(savedArtists().map(i => [i, []]));
-        for (const w of ordered) if (by.has(w.a) && !MINE_AT.has(w) && !extra.has(w) && !w.cu) by.get(w.a).push(w);
+        for (const w of ordered) if (by.has(w.a) && !MINE_AT.has(w) && !extra.has(w) && !noFirst(w)) by.get(w.a).push(w);
         const key = w => (w.mp || w.hl != null ? 0 : 1) * 1e10 + hash(w.k + VISIT);
         const ls = [...by.values()].filter(l => l.length).map(l => l.sort((x, y) => key(x) - key(y)))
           .sort((x, y) => hash(x[0].k + VISIT) - hash(y[0].k + VISIT));
         for (let r = 0; q.A.length < 24 && ls.some(l => l.length > r); r++) for (const l of ls) if (l[r] && q.A.length < 24) q.A.push(l[r]);
         q.A.forEach(w => extra.add(w));
       }
-      q.H = ordered.slice(MINE_AT.size).filter(w => !extra.has(w) && !w.cu);
+      q.H = ordered.slice(MINE_AT.size).filter(w => !extra.has(w) && !noFirst(w));
       // the first rows go to works whose holder has a small picture: MuIS has one size, the full scan, up to 2 MB
       if (PICS){
         const lead = (l, n) => { const a = l.filter(w => !String(PICS[w.i] || "m:").startsWith("m:")).slice(0, n), s = new Set(a); return a.concat(l.filter(w => !s.has(w))); };

@@ -117,7 +117,16 @@ ERAS_JS=(SM.OPEN+'(function(){var el=document.getElementById("eras"),bars=docume
 # A reader coming back keeps the wall they left (2026-11-16): by the Back button, or by a link from another page of
 # the site (an artist's), the view takes the tab's last seed (sessionStorage museaal.deal) and so deals the same
 # wall; a reload, or an arrival from anywhere else, deals afresh.
+# /#wall-off=<record key> keeps a work off the first page in this browser alone (localStorage museaal.walloff), and
+# /#wall-on=<record key> lets it back; the app leaves it out of its own deals too (noFirst in tpl_app.html).
+# (that link is read before the script that clears the baked page for a deep link)
+OFF_JS=('(function(){var ask=/^#wall-(off|on)=([A-Z0-9:]{4,60})$/.exec(location.hash),off=[];if(!ask)return;'
+ 'try{off=[].concat(JSON.parse(localStorage.getItem("museaal.walloff")||"[]"))}catch(e){}'
+ 'off=off.filter(function(x){return x!==ask[2]});if(ask[1]==="off")off.push(ask[2]);'
+ 'try{localStorage.setItem("museaal.walloff",JSON.stringify(off.slice(-200)));localStorage.removeItem("museaal.wallnext");sessionStorage.removeItem("museaal.wallnow")}catch(e){}'
+ 'history.replaceState(null,"",location.pathname+location.search)})();')
 WALL_JS=(SM.OPEN+'(function(){try{var wall=document.querySelector("#register .wall[data-seed]"),pool=document.getElementById("wall-pool");if(!wall||!pool)return;'
+ 'var off=[];try{off=[].concat(JSON.parse(localStorage.getItem("museaal.walloff")||"[]"))}catch(e){}'
  'var seed=null,nav=((performance.getEntriesByType&&performance.getEntriesByType("navigation")[0])||{}).type,ref=null;try{ref=new URL(document.referrer)}catch(e){}'
  'try{if(nav==="back_forward"||(nav!=="reload"&&ref&&ref.origin===location.origin&&ref.pathname!==location.pathname))seed=sessionStorage.getItem("museaal.deal")}catch(e){}'
  'if(!/^\\d{1,6}$/.test(seed||""))seed=String(Math.random()).slice(2,8);try{sessionStorage.setItem("museaal.deal",seed)}catch(e){}'
@@ -141,7 +150,7 @@ WALL_JS=(SM.OPEN+'(function(){try{var wall=document.querySelector("#register .wa
  'seed=String(S.seed);lay(mine);wall.setAttribute("data-mine","1");window.__wall=S;return}catch(e){try{sessionStorage.removeItem("museaal.wallnow")}catch(e){}}}'
  'var fnv=function(s){var h=2166136261;for(var i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0},'
  'k=function(t){return t.getAttribute("data-wt")},by=function(f){return function(a,b){return f(a)-f(b)}},'
- 'ts=[].slice.call(wall.querySelectorAll(".wt")).concat([].slice.call(pool.content.querySelectorAll(".wt")));'
+ 'ts=[].slice.call(wall.querySelectorAll(".wt")).concat([].slice.call(pool.content.querySelectorAll(".wt"))).filter(function(t){return off.indexOf(k(t))<0});'
  'var M=ts.filter(function(t){return t.hasAttribute("data-m")}).map(function(t){return[+t.getAttribute("data-m")+fnv(k(t)+seed)%36,fnv(k(t)),t]})'
  '.sort(function(a,b){return a[0]-b[0]||a[1]-b[1]}).map(function(x){return x[2]});'
  'M=M.slice(0,36).concat(M.slice(36).sort(by(function(t){return fnv(k(t)+seed+"m")})));'
@@ -162,7 +171,7 @@ if _os.path.exists('site/landing.json'):
     body=body.replace('<div class="eras" id="eras"></div>',_et('eras')+'<div class="eras baked" id="eras">'+_L.get('eras','')+'</div>'+ERAS_JS,1)
     body=body.replace('<div class="fs-works" id="fs-works"></div>','<div class="fs-works" id="fs-works" data-more="'+_L.get('fs_more','')+'">'+_L.get('fs_works','')+'</div>',1)
     body=body.replace('<p class="fs-lede" id="fs-lede"></p>',_L.get('fs_lede','<p class="fs-lede" id="fs-lede"></p>'),1)
-    body=body.replace('<main id="register"></main>','<main id="register">'+_L['register']+'</main>\n'+SM.OPEN+'if(location.hash&&!/^#(lang=\\w+|theme=\\w+)(&|$)/.test(location.hash)){document.getElementById("register").innerHTML="";document.getElementById("doors").hidden=true;document.getElementById("bars").innerHTML="";document.getElementById("eras").innerHTML="";document.getElementById("forsale").hidden=true}</script>'+WALL_JS,1)
+    body=body.replace('<main id="register"></main>','<main id="register">'+_L['register']+'</main>\n'+SM.OPEN+OFF_JS+'if(location.hash&&!/^#(lang=\\w+|theme=\\w+)(&|$)/.test(location.hash)){document.getElementById("register").innerHTML="";document.getElementById("doors").hidden=true;document.getElementById("bars").innerHTML="";document.getElementById("eras").innerHTML="";document.getElementById("forsale").hidden=true}</script>'+WALL_JS,1)
 open('site/index.html','w',encoding='utf-8').write(head+body+"\n"+a+"\n</body>\n</html>\n")
 import os
 print("MISSED:",miss if miss else "none")

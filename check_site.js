@@ -120,6 +120,24 @@ const check = (name, ok, detail) => { console.log(`${ok ? "ok  " : "FAIL"} ${nam
     const baked = [...html.matchAll(/data-wt="([^"]+)"/g)].map(m => m[1]), bad = [...own, ...baked].filter(k => cu.has(k));
     check("landing: no Tartu picture with an unchecked colour card", cu.size > 5000 && own.length === 72 && baked.length >= 72 && !bad.length, `${cu.size} unchecked, ${own.length} dealt, ${baked.length} baked, ${bad.slice(0, 3)}`);
   }
+  {
+    // a work this browser keeps off its first page (/#wall-off=<key>): a masterpiece, not on the wall at once, not after
+    // the app, not in the next visit's wall; and back with /#wall-on
+    const K = "EKMJ41137G25329", up = p => send("Page.navigate", {url: `http://127.0.0.1:${port}/${p}`});
+    const has = async () => await ev(`[...document.querySelectorAll("#register .wt")].slice(0, 72).some(x => x.dataset.wt === "${K}")`);
+    const open2 = async h => { await up("privacy.html"); await sleep(500); await up(h); await sleep(5000); };
+    await open2("#wall-off=" + K);
+    const now = await has(), hash = await ev(`location.hash`);
+    await ev(`localStorage.removeItem("museaal.artists")`); await open2("");
+    const bare = await has();
+    await ev(`localStorage.setItem("museaal.artists", '["juri-arrak"]')`); await open2("");
+    for (let i = 0; i < 40 && !(await ev(`!!localStorage.getItem("museaal.wallnext")`)); i++) await sleep(500);
+    const own = await has(), next = JSON.parse(await ev(`localStorage.getItem("museaal.wallnext")`) || '{"t":[]}').t.map(x => x.k);
+    await open2("#wall-on=" + K);
+    const back = await ev(`localStorage.getItem("museaal.walloff")`);
+    check("landing: a work kept off one browser's first page", !now && hash === "" && !bare && !own && next.length === 72 && !next.includes(K) && back === "[]",
+      JSON.stringify({now, hash, bare, own, next: next.length, in: next.includes(K), back}));
+  }
   await ev(`localStorage.clear(); sessionStorage.clear()`);
   check("no JavaScript errors", errors.length === 0, errors.slice(0, 3).join(" | "));
   for (const [f, needle] of [["stats.html", "The auction record"], ["stats-et.html", "Kataloog arvudes"], ["a/konrad-magi.html", 'class="wt"'], ["a/index.html", "Artists A"],
