@@ -8,7 +8,7 @@ the whole stock; the robots file forbids query strings and asks a two-minute del
 this reads one page. The pages are ISO-8859-4, like the auction ones.
 The card's picture is the salon's own, taken while the work is for sale.
 """
-import re, json, os, html, urllib.request
+import re, json, os, sys, html, urllib.request
 from asking_price import euros
 
 BASE = "https://www.e-kunstisalong.ee"
@@ -29,6 +29,11 @@ for m in IMG.finditer(h): pass
 # the picture sits in the card just before the text; pair by walking the cards in order
 cards = list(CARD.finditer(h))
 pics = [m for m in IMG.finditer(h)]
+# GitHub's runners get a 200 page with no works on it (10 and 17 Dec 2026; 557 read from a home machine the same day):
+# a page with no cards is a page not read, so stop and let fetch_galleries.py keep last week's records
+if not cards:
+    t = re.search(r"<title>(.*?)</title>", h, re.S)
+    sys.exit(f"E-KUNSTISALONG STOCK: no works on the page ({len(h)} chars, title {clean(t.group(1)) if t else None!r}); not read")
 for k, c in enumerate(cards):
     slug, artist, title, line = (clean(x) for x in c.groups())
     pid = slug.rsplit("_", 1)[-1]
