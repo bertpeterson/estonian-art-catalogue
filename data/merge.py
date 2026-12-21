@@ -1063,6 +1063,11 @@ for i, a in enumerate(artists):
 print("  life dates taken from Vaal galerii's catalogue:", vaal_dated)
 print("  house and gallery spellings resolved to a catalogued artist:", len(VARIANTS))
 for v in VARIANTS: print(f"     {v[0]!r} -> {v[1]!r}")
+# A spelling resolved here once had a page of its own too, before the rule that folds it
+# ("Eduard Wiiralti", "Urmo Rausi": 80 dead addresses in Search Console, 2026-12-21), so it
+# joins the retired spellings and build_pages.py gives it a redirect like theirs.
+json.dump({**{small: big for small, big in VARIANTS if small.strip() != big}, **{small: big for small, big in SPELLINGS}},
+          open("retired_names.json", "w", encoding="utf-8"), ensure_ascii=False, indent=0)
 
 # ---------- training, movements, memberships ----------
 # Where an artist trained is a real axis in Estonian art — the Pallas school in Tartu
