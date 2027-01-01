@@ -45,7 +45,7 @@ jobs:
         # once more before giving up: a headless browser on a shared runner can miss a beat
         # (it failed once, 2026-09-25, and passed on a re-run and on a clean clone)
         run: node check_site.js site || { echo "site check failed; once more"; sleep 20; node check_site.js site; }
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site
       # sale alerts: what this build has for sale that the live site had not (build_alerts.py), handed to the
